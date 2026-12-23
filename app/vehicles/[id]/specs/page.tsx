@@ -41,7 +41,7 @@ export default async function VehicleSpecsPage({
       <VehicleHeader vehicle={vehicle} />
       <VehicleTabs vehicleId={vehicle.id} active="specs" />
 
-      <div className="grid gap-8">
+      <div className="grid grid-cols-1 gap-8">
         <SpecsPanel vehicleId={vehicle.id} spec={spec} />
         <WorkshopsPanel vehicleId={vehicle.id} workshops={workshops} />
       </div>

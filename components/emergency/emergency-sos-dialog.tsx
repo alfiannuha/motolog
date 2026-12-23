@@ -123,7 +123,7 @@ export function EmergencySosDialog({
           <div className="grid flex-1 gap-6 overflow-y-auto px-4 py-5">
             <section>
               <SectionTitle index={1} title="Nomor Darurat" />
-              <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+              <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {EMERGENCY_NUMBERS.map((item) => (
                   <li key={item.label}>
                     <a
@@ -146,7 +146,7 @@ export function EmergencySosDialog({
 
             <section>
               <SectionTitle index={2} title="Bantuan Cepat" />
-              <ul className="mt-3 grid gap-2">
+              <ul className="mt-3 grid grid-cols-1 gap-2">
                 {QUICK_SERVICES.map((item) => (
                   <li key={item.href}>
                     <a
@@ -165,7 +165,7 @@ export function EmergencySosDialog({
 
             <section>
               <SectionTitle index={3} title="Langkah Saat Mogok" />
-              <div className="mt-3 grid gap-2">
+              <div className="mt-3 grid grid-cols-1 gap-2">
                 {BREAKDOWN_STEPS.map((guide) => (
                   <details
                     key={guide.title}
@@ -179,7 +179,7 @@ export function EmergencySosDialog({
                         </span>
                       </span>
                     </summary>
-                    <ol className="mt-2 grid gap-1.5 border-t border-white/10 pt-2">
+                    <ol className="mt-2 grid grid-cols-1 gap-1.5 border-t border-white/10 pt-2">
                       {guide.steps.map((step, index) => (
                         <li key={step} className="flex gap-2 text-base text-zinc-300">
                           <span className="font-semibold text-amber-400">

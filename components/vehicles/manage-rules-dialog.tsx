@@ -155,7 +155,7 @@ export function ManageRulesDialog({
           <form
             ref={addFormRef}
             onSubmit={add}
-            className="mt-2 grid gap-2 rounded-xl border border-border bg-muted p-3  bg-muted"
+            className="mt-2 grid grid-cols-1 gap-2 rounded-xl border border-border bg-muted p-3  bg-muted"
           >
             <span className="text-base font-medium">Tambah komponen baru</span>
             <input

@@ -192,7 +192,7 @@ export function HealthQuickCheck({
                 Tekanan Angin Ban
               </p>
               <div className="grid grid-cols-2 gap-3">
-                <div className="grid gap-1">
+                <div className="grid grid-cols-1 gap-1">
                   <Label htmlFor="tire-date" className="text-base font-normal">
                     Tanggal
                   </Label>
@@ -205,7 +205,7 @@ export function HealthQuickCheck({
                     className={fieldClass}
                   />
                 </div>
-                <div className="grid gap-1">
+                <div className="grid grid-cols-1 gap-1">
                   <Label htmlFor="tire-tread" className="text-base font-normal">
                     Kondisi tapak
                   </Label>
@@ -222,7 +222,7 @@ export function HealthQuickCheck({
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <div className="grid gap-1">
+                <div className="grid grid-cols-1 gap-1">
                   <Label htmlFor="tire-front" className="text-base font-normal">
                     Depan (psi)
                   </Label>
@@ -239,7 +239,7 @@ export function HealthQuickCheck({
                     }
                   />
                 </div>
-                <div className="grid gap-1">
+                <div className="grid grid-cols-1 gap-1">
                   <Label htmlFor="tire-rear" className="text-base font-normal">
                     Belakang (psi)
                   </Label>
@@ -261,7 +261,7 @@ export function HealthQuickCheck({
               <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 Kesehatan Aki
               </p>
-              <div className="grid gap-1">
+              <div className="grid grid-cols-1 gap-1">
                 <Label htmlFor="battery-voltage" className="text-base font-normal">
                   Tegangan (V, opsional)
                 </Label>
@@ -299,7 +299,7 @@ export function HealthQuickCheck({
         </Dialog>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <PressureCard
           label="Ban Depan"
           psi={latestTire ? Number(latestTire.front_psi) : null}
@@ -336,7 +336,7 @@ export function HealthQuickCheck({
       </div>
 
       {tireAssessment && tireAssessment.issues.length > 0 ? (
-        <ul className="mt-3 grid gap-1">
+        <ul className="mt-3 grid grid-cols-1 gap-1">
           {tireAssessment.issues.map((issue) => (
             <li
               key={issue}

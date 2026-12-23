@@ -101,10 +101,10 @@ export function SpecsPanel({
   }
 
   return (
-    <section>
-      <div className="mb-3 flex items-center justify-between">
+    <section className="min-w-0">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-1.5 text-base font-semibold uppercase tracking-wide text-muted-foreground">
-          <Settings2 className="size-3.5" />
+          <Settings2 className="size-3.5 shrink-0" />
           Spesifikasi Kendaraan
         </h2>
         <button
@@ -159,7 +159,7 @@ export function SpecsPanel({
         <form onSubmit={submit} className={formClass}>
           <div className={bodyClass}>
             {FIELDS.map((field) => (
-              <label key={field.name} className="grid gap-1 text-base">
+              <label key={field.name} className="grid grid-cols-1 gap-1 text-base">
                 {field.label}
                 <input
                   name={field.name}
@@ -171,7 +171,7 @@ export function SpecsPanel({
               </label>
             ))}
 
-            <label className="grid gap-1 text-base">
+            <label className="grid grid-cols-1 gap-1 text-base">
               Catatan tambahan
               <textarea
                 name="notes"

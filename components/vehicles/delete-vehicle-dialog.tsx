@@ -90,7 +90,7 @@ export function DeleteVehicleDialog({
             </AlertDialogDescription>
           </AlertDialogHeader>
 
-          <div className="grid gap-2">
+          <div className="grid grid-cols-1 gap-2">
             <Label htmlFor="delete-confirm" className="text-base font-normal">
               Ketik <strong>{licensePlate}</strong> untuk mengonfirmasi
             </Label>

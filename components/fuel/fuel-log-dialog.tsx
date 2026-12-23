@@ -92,7 +92,7 @@ function FuelFields({
   return (
     <>
       <div className="grid grid-cols-2 gap-3">
-        <label className="grid gap-1 text-base">
+        <label className="grid grid-cols-1 gap-1 text-base">
           Harga / liter
           <input
             name="pricePerLiter"
@@ -105,7 +105,7 @@ function FuelFields({
             className={fieldClass}
           />
         </label>
-        <label className="grid gap-1 text-base">
+        <label className="grid grid-cols-1 gap-1 text-base">
           Total bayar
           <input
             name="totalCost"
@@ -120,7 +120,7 @@ function FuelFields({
         </label>
       </div>
 
-      <label className="grid gap-1 text-base">
+      <label className="grid grid-cols-1 gap-1 text-base">
         Jumlah (liter)
         <input
           type="text"
@@ -243,7 +243,7 @@ export function LogFuelButton({
         <form ref={formRef} onSubmit={submit} className={formClass}>
           <div className={bodyClass}>
           <div className="grid grid-cols-2 gap-3">
-            <label className="grid gap-1 text-base">
+            <label className="grid grid-cols-1 gap-1 text-base">
               Tanggal
               <input
                 name="logDate"
@@ -253,7 +253,7 @@ export function LogFuelButton({
                 className={fieldClass}
               />
             </label>
-            <label className="grid gap-1 text-base">
+            <label className="grid grid-cols-1 gap-1 text-base">
               Odometer (km)
               <input
                 name="odometer"
@@ -266,7 +266,7 @@ export function LogFuelButton({
             </label>
           </div>
 
-          <label className="grid gap-1 text-base">
+          <label className="grid grid-cols-1 gap-1 text-base">
             Jenis BBM
             <select
               name="fuelType"
@@ -305,7 +305,7 @@ export function LogFuelButton({
             Tangki penuh (dibutuhkan untuk hitung KM/L)
           </label>
 
-          <label className="grid gap-1 text-base">
+          <label className="grid grid-cols-1 gap-1 text-base">
             Catatan (opsional)
             <textarea name="notes" rows={2} maxLength={2000} className={fieldClass} />
           </label>
@@ -395,7 +395,7 @@ export function FuelRowActions({
         <form ref={formRef} onSubmit={submit} className={formClass}>
           <div className={bodyClass}>
             <div className="grid grid-cols-2 gap-3">
-            <label className="grid gap-1 text-base">
+            <label className="grid grid-cols-1 gap-1 text-base">
               Tanggal
               <input
                 name="logDate"
@@ -405,7 +405,7 @@ export function FuelRowActions({
                 className={fieldClass}
               />
             </label>
-            <label className="grid gap-1 text-base">
+            <label className="grid grid-cols-1 gap-1 text-base">
               Odometer (km)
               <input
                 name="odometer"
@@ -418,7 +418,7 @@ export function FuelRowActions({
             </label>
           </div>
 
-          <label className="grid gap-1 text-base">
+          <label className="grid grid-cols-1 gap-1 text-base">
             Jenis BBM
             <select
               name="fuelType"
@@ -446,7 +446,7 @@ export function FuelRowActions({
             Tangki penuh (dibutuhkan untuk hitung KM/L)
           </label>
 
-          <label className="grid gap-1 text-base">
+          <label className="grid grid-cols-1 gap-1 text-base">
             Catatan (opsional)
             <textarea
               name="notes"

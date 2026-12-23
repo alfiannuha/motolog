@@ -83,7 +83,7 @@ export function ServiceHistory({
 
   return (
     <>
-      <ul className="grid gap-3">
+      <ul className="grid grid-cols-1 gap-3">
         {logs.map((log) => (
           <li key={log.id}>
             <details className="group overflow-hidden rounded-xl border border-border   bg-card">
@@ -100,8 +100,8 @@ export function ServiceHistory({
                 </div>
               </summary>
 
-              <div className="grid gap-3 border-t border-border p-4 ">
-                <ul className="grid gap-1.5">
+              <div className="grid grid-cols-1 gap-3 border-t border-border p-4 ">
+                <ul className="grid grid-cols-1 gap-1.5">
                   {log.maintenance_log_items.map((item) => (
                     <li
                       key={item.id}
@@ -279,7 +279,7 @@ function ServiceRowActions({
         <form ref={formRef} onSubmit={submit} className={formClass}>
           <div className={bodyClass}>
           <div className="grid grid-cols-2 gap-3">
-            <label className="grid gap-1 text-base">
+            <label className="grid grid-cols-1 gap-1 text-base">
               Tanggal
               <input
                 name="serviceDate"
@@ -289,7 +289,7 @@ function ServiceRowActions({
                 className={fieldClass}
               />
             </label>
-            <label className="grid gap-1 text-base">
+            <label className="grid grid-cols-1 gap-1 text-base">
               Odometer (km)
               <input
                 name="odometer"
@@ -302,7 +302,7 @@ function ServiceRowActions({
             </label>
           </div>
 
-          <label className="grid gap-1 text-base">
+          <label className="grid grid-cols-1 gap-1 text-base">
             Nama bengkel (opsional)
             <input
               name="workshopName"
@@ -313,7 +313,7 @@ function ServiceRowActions({
             />
           </label>
 
-          <div className="grid gap-2">
+          <div className="grid grid-cols-1 gap-2">
             <div className="flex items-center justify-between">
               <span className="text-base font-medium">Item pekerjaan</span>
               <button
@@ -329,7 +329,7 @@ function ServiceRowActions({
             {items.map((item) => (
               <div
                 key={item.key}
-                className="grid gap-2 rounded-lg border border-border p-3 "
+                className="grid grid-cols-1 gap-2 rounded-lg border border-border p-3 "
               >
                 <select
                   value={item.ruleId}
@@ -395,7 +395,7 @@ function ServiceRowActions({
             ))}
           </div>
 
-          <label className="grid gap-1 text-base">
+          <label className="grid grid-cols-1 gap-1 text-base">
             Ganti foto nota (opsional, maks 5 MB)
             <input
               name="receiptFile"
@@ -413,7 +413,7 @@ function ServiceRowActions({
             ) : null}
           </label>
 
-          <label className="grid gap-1 text-base">
+          <label className="grid grid-cols-1 gap-1 text-base">
             Catatan (opsional)
             <textarea
               name="notes"

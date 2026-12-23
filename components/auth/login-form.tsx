@@ -13,12 +13,12 @@ export function LoginForm() {
   const [state, action, pending] = useActionState(login, initial)
 
   return (
-    <form action={action} className="mt-6 grid gap-4">
-      <label className="grid gap-1 text-base">
+    <form action={action} className="mt-6 grid grid-cols-1 gap-4">
+      <label className="grid grid-cols-1 gap-1 text-base">
         Email
         <Input name="email" type="email" required autoComplete="email" />
       </label>
-      <label className="grid gap-1 text-base">
+      <label className="grid grid-cols-1 gap-1 text-base">
         Kata sandi
         <Input name="password" type="password" required autoComplete="current-password" />
       </label>

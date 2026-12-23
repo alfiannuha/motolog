@@ -44,7 +44,7 @@ export function PreServiceBriefPanel({
   }
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <section className="rounded-2xl border border-border  p-5  bg-card">
         <div className="flex flex-wrap items-start justify-between gap-3 print:hidden">
           <div>
@@ -85,7 +85,7 @@ export function PreServiceBriefPanel({
             Tidak ada komponen yang mendesak saat ini.
           </p>
         ) : (
-          <ul className="mt-2 grid gap-2">
+          <ul className="mt-2 grid grid-cols-1 gap-2">
             {brief.parts.map((item) => (
               <li
                 key={item.partName}
@@ -122,7 +122,7 @@ export function PreServiceBriefPanel({
         {brief.complaints.length === 0 ? (
           <p className="mt-2 text-base text-muted-foreground">Tidak ada keluhan tercatat.</p>
         ) : (
-          <ul className="mt-2 grid gap-2">
+          <ul className="mt-2 grid grid-cols-1 gap-2">
             {brief.complaints.map((complaint) => (
               <li
                 key={complaint.id}

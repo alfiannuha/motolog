@@ -39,7 +39,7 @@ export function ExpenseAnalytics({
   const laborPct = categorized > 0 ? 100 - partPct : 0
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <MetricCard
           icon={Wallet}

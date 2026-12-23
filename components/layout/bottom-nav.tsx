@@ -81,7 +81,7 @@ export function BottomNav({ vehicleId }: { vehicleId?: string }) {
         title="Aksi cepat"
         description={vehicleId ? undefined : 'Pilih kendaraan terlebih dahulu untuk aksi tertentu.'}
       >
-        <ul className="grid gap-2">
+        <ul className="grid grid-cols-1 gap-2">
           {actions.map((action) => {
             const Icon = action.icon
             return (

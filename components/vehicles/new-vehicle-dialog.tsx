@@ -60,7 +60,7 @@ export function NewVehicleDialog() {
 
         <form ref={formRef} onSubmit={submit} className={formClass}>
           <div className={bodyClass}>
-          <label className="grid gap-1 text-base">
+          <label className="grid grid-cols-1 gap-1 text-base">
             Nama kendaraan
             <input
               name="name"
@@ -71,7 +71,7 @@ export function NewVehicleDialog() {
             />
           </label>
 
-          <label className="grid gap-1 text-base">
+          <label className="grid grid-cols-1 gap-1 text-base">
             Nomor polisi
             <input
               name="license_plate"
@@ -83,7 +83,7 @@ export function NewVehicleDialog() {
           </label>
 
           <div className="grid grid-cols-2 gap-3">
-            <label className="grid gap-1 text-base">
+            <label className="grid grid-cols-1 gap-1 text-base">
               Jenis
               <select
                 name="vehicle_type"
@@ -96,7 +96,7 @@ export function NewVehicleDialog() {
               </select>
             </label>
 
-            <label className="grid gap-1 text-base">
+            <label className="grid grid-cols-1 gap-1 text-base">
               Tahun
               <input
                 name="manufacture_year"
@@ -110,7 +110,7 @@ export function NewVehicleDialog() {
             </label>
           </div>
 
-          <fieldset className="grid gap-2">
+          <fieldset className="grid grid-cols-1 gap-2">
             <legend className="text-base">Transmisi</legend>
             <div className="grid grid-cols-2 gap-3">
               <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-border px-3 py-2 text-base has-[:checked]:border-border has-[:checked]:bg-muted  ">
@@ -138,7 +138,7 @@ export function NewVehicleDialog() {
             </div>
           </fieldset>
 
-          <label className="grid gap-1 text-base">
+          <label className="grid grid-cols-1 gap-1 text-base">
             Odometer awal (km)
             <input
               name="current_odometer"

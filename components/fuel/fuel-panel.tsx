@@ -18,12 +18,12 @@ function MetricCard({
   hint?: string
 }) {
   return (
-    <div className="rounded-xl border border-border  p-4  bg-card">
+    <div className="min-w-0 rounded-xl border border-border p-4 bg-card">
       <div className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-        <Icon className="size-3.5" />
+        <Icon className="size-3.5 shrink-0" />
         {label}
       </div>
-      <p className="mt-2 text-xl font-bold">{value}</p>
+      <p className="mt-2 break-words text-lg font-bold tabular-nums sm:text-xl">{value}</p>
       {hint ? <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p> : null}
     </div>
   )
@@ -54,8 +54,8 @@ export function FuelPanel({
   }
 
   return (
-    <div className="grid gap-6">
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div className="grid grid-cols-1 gap-6">
+      <section className="min-w-0 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <MetricCard
           icon={Gauge}
           label="Rata-rata"
@@ -90,11 +90,11 @@ export function FuelPanel({
         />
       </section>
 
-      <section>
+      <section className="min-w-0">
         <h2 className="mb-3 text-base font-semibold uppercase tracking-wide text-muted-foreground">
           Riwayat Isi BBM
         </h2>
-        <ul className="grid gap-2">
+        <ul className="grid grid-cols-1 gap-2">
           {logs.map((log) => {
             const segment = stats.segments.find(
               (item) => item.odometer === log.odometer,

@@ -141,8 +141,8 @@ export function LegalPanel({ vehicle }: { vehicle: Vehicle }) {
       >
         <h2 className="text-lg font-semibold">Pajak & Estimasi Harian</h2>
         {open ? (
-          <form onSubmit={submit} className="mt-4 grid gap-3">
-            <label className="grid gap-1 text-base">
+          <form onSubmit={submit} className="mt-4 grid grid-cols-1 gap-3">
+            <label className="grid grid-cols-1 gap-1 text-base">
               Jatuh tempo pajak tahunan (PKB)
               <input
                 name="taxDueDate"
@@ -152,7 +152,7 @@ export function LegalPanel({ vehicle }: { vehicle: Vehicle }) {
               />
             </label>
 
-            <label className="grid gap-1 text-base">
+            <label className="grid grid-cols-1 gap-1 text-base">
               Jatuh tempo plat / ganti kaleng (5 tahunan)
               <input
                 name="plateDueDate"
@@ -162,7 +162,7 @@ export function LegalPanel({ vehicle }: { vehicle: Vehicle }) {
               />
             </label>
 
-            <label className="grid gap-1 text-base">
+            <label className="grid grid-cols-1 gap-1 text-base">
               Estimasi jarak tempuh harian (km/hari)
               <input
                 name="estimatedDailyKm"

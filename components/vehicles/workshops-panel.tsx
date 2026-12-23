@@ -54,8 +54,8 @@ function WorkshopForm({
   }
 
   return (
-    <form onSubmit={submit} className="grid gap-3">
-      <label className="grid gap-1 text-base">
+    <form onSubmit={submit} className="grid grid-cols-1 gap-3">
+      <label className="grid grid-cols-1 gap-1 text-base">
         Nama bengkel
         <input
           name="name"
@@ -67,7 +67,7 @@ function WorkshopForm({
         />
       </label>
 
-      <label className="grid gap-1 text-base">
+      <label className="grid grid-cols-1 gap-1 text-base">
         Spesialisasi
         <input
           name="specialty"
@@ -78,7 +78,7 @@ function WorkshopForm({
         />
       </label>
 
-      <label className="grid gap-1 text-base">
+      <label className="grid grid-cols-1 gap-1 text-base">
         Alamat / link Maps
         <input
           name="addressOrMapsUrl"
@@ -89,7 +89,7 @@ function WorkshopForm({
       </label>
 
       <div className="grid grid-cols-2 gap-3">
-        <label className="grid gap-1 text-base">
+        <label className="grid grid-cols-1 gap-1 text-base">
           Telepon
           <input
             name="phoneNumber"
@@ -99,7 +99,7 @@ function WorkshopForm({
             className={fieldClass}
           />
         </label>
-        <label className="grid gap-1 text-base">
+        <label className="grid grid-cols-1 gap-1 text-base">
           Rating (1-5)
           <input
             name="rating"
@@ -113,7 +113,7 @@ function WorkshopForm({
         </label>
       </div>
 
-      <label className="grid gap-1 text-base">
+      <label className="grid grid-cols-1 gap-1 text-base">
         Catatan
         <textarea
           name="notes"
@@ -215,7 +215,7 @@ function WorkshopCard({
         </div>
       </div>
 
-      <div className="mt-2 grid gap-1 text-xs text-muted-foreground">
+      <div className="mt-2 grid grid-cols-1 gap-1 text-xs text-muted-foreground">
         {mapsUrl ? (
           <a
             href={mapsUrl.startsWith('http') ? mapsUrl : undefined}
@@ -254,8 +254,8 @@ export function WorkshopsPanel({
   const [adding, setAdding] = useState(false)
 
   return (
-    <section>
-      <div className="mb-3 flex items-center justify-between">
+    <section className="min-w-0">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-semibold uppercase tracking-wide text-muted-foreground">
           Bengkel Langganan
         </h2>
@@ -271,7 +271,7 @@ export function WorkshopsPanel({
         ) : null}
       </div>
 
-      <ul className="grid gap-3">
+      <ul className="grid grid-cols-1 gap-3">
         {adding ? (
           <li className="rounded-xl border border-border  p-4  bg-card">
             <WorkshopForm vehicleId={vehicleId} onDone={() => setAdding(false)} />

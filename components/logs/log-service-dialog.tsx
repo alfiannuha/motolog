@@ -188,7 +188,7 @@ export function LogServiceButton({
 
         <form ref={formRef} onSubmit={submit} className={formClass}>
           <div className={bodyClass}>
-          <div className="grid gap-2">
+          <div className="grid grid-cols-1 gap-2">
             <input
               ref={scanInputRef}
               type="file"
@@ -222,7 +222,7 @@ export function LogServiceButton({
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <label className="grid gap-1 text-base">
+            <label className="grid grid-cols-1 gap-1 text-base">
               Tanggal
               <input
                 ref={dateRef}
@@ -233,7 +233,7 @@ export function LogServiceButton({
                 className={fieldClass}
               />
             </label>
-            <label className="grid gap-1 text-base">
+            <label className="grid grid-cols-1 gap-1 text-base">
               Odometer (km)
               <input
                 name="odometer"
@@ -246,7 +246,7 @@ export function LogServiceButton({
             </label>
           </div>
 
-          <label className="grid gap-1 text-base">
+          <label className="grid grid-cols-1 gap-1 text-base">
             Nama bengkel (opsional)
             <input
               ref={workshopRef}
@@ -257,7 +257,7 @@ export function LogServiceButton({
             />
           </label>
 
-          <div className="grid gap-2">
+          <div className="grid grid-cols-1 gap-2">
             <div className="flex items-center justify-between">
               <span className="text-base font-medium">Item pekerjaan</span>
               <button
@@ -273,7 +273,7 @@ export function LogServiceButton({
             {items.map((item) => (
               <div
                 key={item.key}
-                className="grid gap-2 rounded-lg border border-border p-3 "
+                className="grid grid-cols-1 gap-2 rounded-lg border border-border p-3 "
               >
                 <select
                   value={item.ruleId}
@@ -339,7 +339,7 @@ export function LogServiceButton({
             ))}
           </div>
 
-          <label className="grid gap-1 text-base">
+          <label className="grid grid-cols-1 gap-1 text-base">
             Foto nota (opsional, maks 5 MB)
             <input
               name="receiptFile"
@@ -353,7 +353,7 @@ export function LogServiceButton({
             />
           </label>
 
-          <label className="grid gap-1 text-base">
+          <label className="grid grid-cols-1 gap-1 text-base">
             Catatan (opsional)
             <textarea name="notes" rows={2} maxLength={2000} className={fieldClass} />
           </label>

@@ -41,7 +41,7 @@ export function ComplaintsPanel({
         ) : null}
       </div>
 
-      <div className="grid gap-3">
+      <div className="grid grid-cols-1 gap-3">
         {adding ? (
           <AddComplaintForm
             vehicleId={vehicleId}
@@ -91,9 +91,9 @@ function AddComplaintForm({
   return (
     <form
       onSubmit={submit}
-      className="grid gap-3 rounded-xl border border-border  p-4  bg-card"
+      className="grid grid-cols-1 gap-3 rounded-xl border border-border  p-4  bg-card"
     >
-      <label className="grid gap-1 text-base">
+      <label className="grid grid-cols-1 gap-1 text-base">
         Keluhan / gejala
         <input
           name="title"
@@ -106,7 +106,7 @@ function AddComplaintForm({
       </label>
 
       <div className="grid grid-cols-2 gap-3">
-        <label className="grid gap-1 text-base">
+        <label className="grid grid-cols-1 gap-1 text-base">
           Kategori
           <select name="symptomCategory" defaultValue="other" className={fieldClass}>
             {SYMPTOM_CATEGORIES.map((category) => (
@@ -116,7 +116,7 @@ function AddComplaintForm({
             ))}
           </select>
         </label>
-        <label className="grid gap-1 text-base">
+        <label className="grid grid-cols-1 gap-1 text-base">
           Tingkat
           <select name="severity" defaultValue="medium" className={fieldClass}>
             <option value="low">Rendah</option>

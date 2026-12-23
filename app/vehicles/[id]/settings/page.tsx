@@ -33,7 +33,7 @@ export default async function VehicleSettingsPage({
       <VehicleHeader vehicle={vehicle} />
       <VehicleTabs vehicleId={vehicle.id} active="settings" />
 
-      <div className="grid gap-6">
+      <div className="grid grid-cols-1 gap-6">
         <DeleteVehicleDialog
           vehicleId={vehicle.id}
           vehicleName={vehicle.name}

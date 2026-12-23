@@ -49,7 +49,7 @@ export function VehicleList({ vehicles }: { vehicles: VehicleWithLastLog[] }) {
 
   return (
     <>
-      <ul className="grid gap-3 sm:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {vehicles.map((vehicle) => {
           const kind = vehicleKind(vehicle.vehicle_type, vehicle.transmission_type)
           const VehicleIcon = kind.icon
