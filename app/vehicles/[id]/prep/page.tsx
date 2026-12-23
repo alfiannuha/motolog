@@ -10,6 +10,7 @@ import { ComplaintsPanel } from '@/components/logs/complaints-panel'
 import { PreServiceBriefPanel } from '@/components/logs/pre-service-brief'
 import { VehicleHeader } from '@/components/vehicles/vehicle-header'
 import { VehicleTabs } from '@/components/vehicles/vehicle-tabs'
+import { BottomNav } from '@/components/layout/bottom-nav'
 import { buildPreServiceBrief } from '@/lib/checklist'
 import { vehicleKind } from '@/lib/vehicle-kind'
 
@@ -35,10 +36,10 @@ export default async function VehiclePrepPage({
   }`
 
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">
+    <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-6 pb-28">
       <Link
         href="/"
-        className="mb-4 inline-flex items-center gap-1 text-sm text-zinc-500 hover:text-black print:hidden dark:hover:text-white"
+        className="mb-4 inline-flex items-center gap-1 text-base text-muted-foreground hover:text-foreground print:hidden dark:hover:text-white"
       >
         <ArrowLeft className="size-4" />
         Kembali
@@ -54,6 +55,7 @@ export default async function VehiclePrepPage({
       <div className="mt-8 print:hidden">
         <ComplaintsPanel vehicleId={vehicle.id} complaints={complaints} />
       </div>
+      <BottomNav vehicleId={vehicle.id} />
     </main>
   )
 }

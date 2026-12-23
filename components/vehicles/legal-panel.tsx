@@ -8,8 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { getLegalStatus } from '@/lib/prediction'
 import type { HealthStatus, Vehicle } from '@/types'
 
-const fieldClass =
-  'w-full rounded-lg border border-black/15 bg-transparent px-3 py-2 text-sm outline-none focus:border-black dark:border-white/15 dark:focus:border-white'
+const fieldClass = 'field'
 
 const STATUS_META: Record<
   HealthStatus,
@@ -17,15 +16,15 @@ const STATUS_META: Record<
 > = {
   healthy: {
     label: 'Aman',
-    badge: 'bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-400',
+    badge: 'bg-safe/15 text-safe',
   },
   warning: {
     label: 'Segera',
-    badge: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400',
+    badge: 'bg-due/15 text-due',
   },
   critical: {
     label: 'Lewat',
-    badge: 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-400',
+    badge: 'bg-overdue/15 text-overdue',
   },
 }
 
@@ -55,9 +54,9 @@ function LegalCard({
   const status = getLegalStatus(dueDate)
 
   return (
-    <div className="rounded-xl border border-black/10 bg-white p-4 dark:border-white/10 dark:bg-zinc-900">
+    <div className="rounded-xl border border-border  p-4  bg-card">
       <div className="flex items-start justify-between gap-2">
-        <div className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-zinc-500">
+        <div className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
           <Icon className="size-3.5" />
           {label}
         </div>
@@ -71,10 +70,10 @@ function LegalCard({
       {dueDate && status ? (
         <>
           <p className="mt-2 font-semibold">{formatDate(dueDate)}</p>
-          <p className="text-xs text-zinc-500">{countdown(status.daysRemaining)}</p>
+          <p className="text-xs text-muted-foreground">{countdown(status.daysRemaining)}</p>
         </>
       ) : (
-        <p className="mt-2 text-sm text-zinc-500">Belum diatur</p>
+        <p className="mt-2 text-base text-muted-foreground">Belum diatur</p>
       )}
     </div>
   )
@@ -109,13 +108,13 @@ export function LegalPanel({ vehicle }: { vehicle: Vehicle }) {
   return (
     <section className="mb-8">
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">
+        <h2 className="text-base font-semibold uppercase tracking-wide text-muted-foreground">
           Pajak & Legalitas
         </h2>
         <button
           type="button"
           onClick={show}
-          className="flex items-center gap-1.5 rounded-lg border border-black/10 px-3 py-1.5 text-xs font-medium hover:bg-black/5 dark:border-white/10 dark:hover:bg-white/5"
+          className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted"
         >
           <Pencil className="size-3.5" />
           Atur
@@ -138,12 +137,12 @@ export function LegalPanel({ vehicle }: { vehicle: Vehicle }) {
       <dialog
         ref={dialogRef}
         onClose={() => setOpen(false)}
-        className="m-auto w-[min(92vw,440px)] rounded-2xl border border-black/10 bg-white p-5 backdrop:bg-black/40 dark:border-white/10 dark:bg-zinc-900"
+        className="m-auto w-[min(92vw,440px)] rounded-2xl border border-border  p-5 backdrop:bg-black/40  bg-card"
       >
         <h2 className="text-lg font-semibold">Pajak & Estimasi Harian</h2>
         {open ? (
           <form onSubmit={submit} className="mt-4 grid gap-3">
-            <label className="grid gap-1 text-sm">
+            <label className="grid gap-1 text-base">
               Jatuh tempo pajak tahunan (PKB)
               <input
                 name="taxDueDate"
@@ -153,7 +152,7 @@ export function LegalPanel({ vehicle }: { vehicle: Vehicle }) {
               />
             </label>
 
-            <label className="grid gap-1 text-sm">
+            <label className="grid gap-1 text-base">
               Jatuh tempo plat / ganti kaleng (5 tahunan)
               <input
                 name="plateDueDate"
@@ -163,7 +162,7 @@ export function LegalPanel({ vehicle }: { vehicle: Vehicle }) {
               />
             </label>
 
-            <label className="grid gap-1 text-sm">
+            <label className="grid gap-1 text-base">
               Estimasi jarak tempuh harian (km/hari)
               <input
                 name="estimatedDailyKm"
@@ -174,25 +173,25 @@ export function LegalPanel({ vehicle }: { vehicle: Vehicle }) {
                 defaultValue={vehicle.estimated_daily_km ?? 20}
                 className={fieldClass}
               />
-              <span className="text-xs text-zinc-500">
+              <span className="text-xs text-muted-foreground">
                 Dipakai untuk prediksi servis bila data jarak belum cukup.
               </span>
             </label>
 
-            {error ? <p className="text-sm text-red-600">{error}</p> : null}
+            {error ? <p className="text-base text-overdue">{error}</p> : null}
 
             <div className="mt-2 flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => dialogRef.current?.close()}
-                className="rounded-lg px-4 py-2 text-sm hover:bg-black/5 dark:hover:bg-white/5"
+                className="rounded-lg px-4 py-2 text-base hover:bg-muted"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={pending}
-                className="flex items-center gap-2 rounded-lg bg-black px-4 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-white dark:text-black"
+                className="flex items-center gap-2 rounded-xl bg-primary min-h-12 px-4 py-2.5 text-base font-medium text-primary-foreground disabled:opacity-50 "
               >
                 {pending ? <Loader2 className="size-4 animate-spin" /> : null}
                 Simpan

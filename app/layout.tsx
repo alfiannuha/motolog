@@ -5,6 +5,7 @@ import "./globals.css";
 import { InstallPrompt } from "@/components/pwa/install-prompt";
 import { OfflineBadge } from "@/components/pwa/offline-badge";
 import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register";
+import { ToastProvider } from "@/components/ui/toast";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -38,10 +39,11 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
   viewportFit: "cover",
-  themeColor: "#09090b",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#F6F7F9" },
+    { media: "(prefers-color-scheme: dark)", color: "#0B0C0F" },
+  ],
   colorScheme: "light dark",
 };
 
@@ -52,9 +54,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="safe-top safe-bottom flex min-h-full flex-col">
-        <OfflineBadge />
-        {children}
-        <InstallPrompt />
+        <ToastProvider>
+          <OfflineBadge />
+          {children}
+          <InstallPrompt />
+        </ToastProvider>
         <ServiceWorkerRegister />
       </body>
     </html>

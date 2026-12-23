@@ -55,11 +55,11 @@ export function DeleteVehicleDialog({
 
   return (
     <section className="rounded-2xl border border-red-200 bg-red-50/50 p-5 dark:border-red-500/20 dark:bg-red-500/5">
-      <h2 className="flex items-center gap-2 font-semibold text-red-700 dark:text-red-400">
+      <h2 className="flex items-center gap-2 font-semibold text-overdue text-overdue">
         <AlertTriangle className="size-4" />
         Zona Berbahaya
       </h2>
-      <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">
+      <p className="mt-1 text-base text-muted-foreground ">
         Menghapus kendaraan bersifat permanen. Seluruh riwayat servis, log BBM,
         catatan ban &amp; aki, serta foto nota akan ikut terhapus dan tidak dapat
         dikembalikan.
@@ -78,10 +78,10 @@ export function DeleteVehicleDialog({
 
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogMedia className="bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-400">
+            <AlertDialogMedia className="bg-overdue/15 text-overdue">
               <AlertTriangle />
             </AlertDialogMedia>
-            <AlertDialogTitle className="text-red-700 dark:text-red-400">
+            <AlertDialogTitle className="text-overdue text-overdue">
               Hapus {vehicleName}?
             </AlertDialogTitle>
             <AlertDialogDescription>
@@ -91,7 +91,7 @@ export function DeleteVehicleDialog({
           </AlertDialogHeader>
 
           <div className="grid gap-2">
-            <Label htmlFor="delete-confirm" className="text-sm font-normal">
+            <Label htmlFor="delete-confirm" className="text-base font-normal">
               Ketik <strong>{licensePlate}</strong> untuk mengonfirmasi
             </Label>
             <Input
@@ -104,7 +104,7 @@ export function DeleteVehicleDialog({
             />
           </div>
 
-          {error ? <p className="text-sm text-red-600">{error}</p> : null}
+          {error ? <p className="text-base text-overdue">{error}</p> : null}
 
           <AlertDialogFooter>
             <AlertDialogCancel disabled={pending}>Batal</AlertDialogCancel>

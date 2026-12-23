@@ -9,6 +9,7 @@ import { getVehicle } from '@/actions/vehicles'
 import { SpecsPanel } from '@/components/vehicles/specs-panel'
 import { VehicleHeader } from '@/components/vehicles/vehicle-header'
 import { VehicleTabs } from '@/components/vehicles/vehicle-tabs'
+import { BottomNav } from '@/components/layout/bottom-nav'
 import { WorkshopsPanel } from '@/components/vehicles/workshops-panel'
 
 export default async function VehicleSpecsPage({
@@ -28,10 +29,10 @@ export default async function VehicleSpecsPage({
   if (!vehicle) notFound()
 
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">
+    <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-6 pb-28">
       <Link
         href="/"
-        className="mb-4 inline-flex items-center gap-1 text-sm text-zinc-500 hover:text-black dark:hover:text-white"
+        className="mb-4 inline-flex items-center gap-1 text-base text-muted-foreground hover:text-foreground dark:hover:text-white"
       >
         <ArrowLeft className="size-4" />
         Kembali
@@ -44,6 +45,7 @@ export default async function VehicleSpecsPage({
         <SpecsPanel vehicleId={vehicle.id} spec={spec} />
         <WorkshopsPanel vehicleId={vehicle.id} workshops={workshops} />
       </div>
+      <BottomNav vehicleId={vehicle.id} />
     </main>
   )
 }

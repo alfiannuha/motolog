@@ -54,7 +54,7 @@ export function ConfirmDeleteButton({
           title={label}
           className={
             className ??
-            'rounded-lg border border-black/10 p-1.5 text-zinc-500 hover:bg-black/5 disabled:opacity-50 dark:border-white/10 dark:hover:bg-white/5'
+            'rounded-lg border border-border p-1.5 text-muted-foreground hover:bg-muted disabled:opacity-50  hover:bg-muted'
           }
         >
           <Trash2 className="size-3.5" />
@@ -67,7 +67,7 @@ export function ConfirmDeleteButton({
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
 
-        {error ? <p className="text-sm text-red-600">{error}</p> : null}
+        {error ? <p className="text-base text-overdue">{error}</p> : null}
 
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>Batal</AlertDialogCancel>
@@ -75,7 +75,7 @@ export function ConfirmDeleteButton({
             type="button"
             onClick={confirm}
             disabled={pending}
-            className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg bg-red-600 px-2.5 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+            className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-xl bg-overdue px-4 py-2.5 text-base font-medium text-background hover:opacity-90 disabled:opacity-50"
           >
             {pending ? (
               <Loader2 className="size-4 animate-spin" />

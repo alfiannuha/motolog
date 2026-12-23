@@ -39,13 +39,19 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --color-brand: var(--brand);
+  --color-on-brand: var(--on-brand);
+  --color-safe: var(--safe);
+  --color-due: var(--due);
+  --color-overdue: var(--overdue);
+  --color-unset: var(--unset);
+  --radius-sm: 0.5rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1.25rem;
+  --radius-4xl: 1.5rem;
 }
 
 .safe-top {
@@ -74,10 +80,13 @@ dialog:not([open]) {
   display: none;
 }
 
-/* Keep the floating SOS button clear of the PWA install banner and hide it
-   while any modal/dialog is open. */
+/* Keep the floating SOS button clear of the bottom nav / PWA install banner
+   and hide it while any modal/dialog is open. */
+.emergency-fab {
+  bottom: calc(env(safe-area-inset-bottom) + 5.5rem);
+}
 body:has(.pwa-install-banner) .emergency-fab {
-  bottom: calc(env(safe-area-inset-bottom) + 7rem);
+  bottom: calc(env(safe-area-inset-bottom) + 9rem);
 }
 
 body:has(dialog[open]) .emergency-fab,
@@ -101,83 +110,122 @@ body:has([data-slot='alert-dialog-content'][data-state='open']) .emergency-fab {
   summary,
   [role='button'],
   a {
-    min-height: 44px;
+    min-height: 48px;
   }
 
   input:not([type='checkbox']):not([type='radio']),
   select {
-    min-height: 44px;
+    min-height: 48px;
   }
 }
 
+.field {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 12px;
+  border: 1px solid var(--input);
+  background: transparent;
+  padding: 10px 12px;
+  font-size: 16px;
+  line-height: 1.5;
+  outline: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.field:focus-visible {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 25%, transparent);
+}
+
+.field-otp,
+input[type='number'] {
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* UPGRADE.md design tokens */
 :root {
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  --background: #f6f7f9;
+  --foreground: #111318;
+  --card: #ffffff;
+  --card-foreground: #111318;
+  --popover: #ffffff;
+  --popover-foreground: #111318;
+  --brand: #b45309;
+  --on-brand: #ffffff;
+  --primary: var(--brand);
+  --primary-foreground: var(--on-brand);
+  --secondary: #eceff3;
+  --secondary-foreground: #111318;
+  --muted: #eceff3;
+  --muted-foreground: #565d6b;
+  --accent: #eceff3;
+  --accent-foreground: #111318;
+  --destructive: #b91c1c;
+  --safe: #047857;
+  --due: #92610a;
+  --overdue: #b91c1c;
+  --unset: #565d6b;
+  --border: rgb(17 19 24 / 12%);
+  --input: rgb(17 19 24 / 22%);
+  --ring: #b45309;
+  --chart-1: #b45309;
+  --chart-2: #047857;
+  --chart-3: #92610a;
+  --chart-4: #565d6b;
+  --chart-5: #111318;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #111318;
+  --sidebar-primary: #b45309;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #eceff3;
+  --sidebar-accent-foreground: #111318;
+  --sidebar-border: rgb(17 19 24 / 12%);
+  --sidebar-ring: #b45309;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+    --background: #0b0c0f;
+    --foreground: #f3f4f6;
+    --card: #17191e;
+    --card-foreground: #f3f4f6;
+    --popover: #17191e;
+    --popover-foreground: #f3f4f6;
+    --brand: #ff8a3d;
+    --on-brand: #0b0c0f;
+    --primary: var(--brand);
+    --primary-foreground: var(--on-brand);
+    --secondary: #22252c;
+    --secondary-foreground: #f3f4f6;
+    --muted: #22252c;
+    --muted-foreground: #a1a7b3;
+    --accent: #22252c;
+    --accent-foreground: #f3f4f6;
+    --destructive: #f87171;
+    --safe: #34d399;
+    --due: #fbbf24;
+    --overdue: #f87171;
+    --unset: #a1a7b3;
+    --border: rgb(243 244 246 / 10%);
+    --input: rgb(243 244 246 / 18%);
+    --ring: #ff8a3d;
+    --chart-1: #ff8a3d;
+    --chart-2: #34d399;
+    --chart-3: #fbbf24;
+    --chart-4: #a1a7b3;
+    --chart-5: #f3f4f6;
+    --sidebar: #17191e;
+    --sidebar-foreground: #f3f4f6;
+    --sidebar-primary: #ff8a3d;
+    --sidebar-primary-foreground: #0b0c0f;
+    --sidebar-accent: #22252c;
+    --sidebar-accent-foreground: #f3f4f6;
+    --sidebar-border: rgb(243 244 246 / 10%);
+    --sidebar-ring: #ff8a3d;
   }
 }
 
@@ -188,8 +236,19 @@ body:has([data-slot='alert-dialog-content'][data-state='open']) .emergency-fab {
   body {
     @apply bg-background text-foreground;
     font-family: Arial, Helvetica, sans-serif;
+    font-size: 16px;
   }
   html {
     @apply font-sans;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }

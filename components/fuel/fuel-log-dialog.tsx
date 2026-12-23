@@ -10,21 +10,20 @@ import type { FuelPrice } from '@/lib/fuel-price'
 import { parseAmountToNumber } from '@/lib/utils'
 import type { FuelLog } from '@/types'
 
-const fieldClass =
-  'w-full rounded-lg border border-black/15 bg-transparent px-3 py-2 text-sm outline-none focus:border-black dark:border-white/15 dark:focus:border-white'
+const fieldClass = 'field'
 
 const dialogClass =
-  'm-auto flex max-h-[92vh] w-[min(94vw,480px)] flex-col overflow-hidden rounded-2xl border border-black/10 bg-white p-0 backdrop:bg-black/40 dark:border-white/10 dark:bg-zinc-900'
+  'm-auto flex max-h-[92vh] w-[min(94vw,480px)] flex-col overflow-hidden rounded-2xl border border-border  p-0 backdrop:bg-black/40  bg-card'
 
 const formClass = 'flex min-h-0 flex-1 flex-col'
 
 const bodyClass = 'grid flex-1 gap-4 overflow-y-auto px-5 py-4'
 
 const footerClass =
-  'flex justify-end gap-2 border-t border-black/10 px-5 py-3 dark:border-white/10'
+  'flex justify-end gap-2 border-t border-border px-5 py-3 '
 
 const buttonClass =
-  'flex items-center gap-2 rounded-lg bg-black px-4 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-white dark:text-black'
+  'flex items-center gap-2 rounded-xl bg-primary min-h-12 px-4 py-2.5 text-base font-medium text-primary-foreground disabled:opacity-50 '
 
 export const FUEL_TYPES = [
   'Pertalite',
@@ -93,7 +92,7 @@ function FuelFields({
   return (
     <>
       <div className="grid grid-cols-2 gap-3">
-        <label className="grid gap-1 text-sm">
+        <label className="grid gap-1 text-base">
           Harga / liter
           <input
             name="pricePerLiter"
@@ -106,7 +105,7 @@ function FuelFields({
             className={fieldClass}
           />
         </label>
-        <label className="grid gap-1 text-sm">
+        <label className="grid gap-1 text-base">
           Total bayar
           <input
             name="totalCost"
@@ -121,7 +120,7 @@ function FuelFields({
         </label>
       </div>
 
-      <label className="grid gap-1 text-sm">
+      <label className="grid gap-1 text-base">
         Jumlah (liter)
         <input
           type="text"
@@ -131,7 +130,7 @@ function FuelFields({
           placeholder="Otomatis dari total ÷ harga"
           className={`${fieldClass} cursor-not-allowed opacity-60`}
         />
-        <span className="text-xs text-zinc-500">
+        <span className="text-xs text-muted-foreground">
           {liters ? `${liters} L` : 'Terisi otomatis dari total bayar ÷ harga per liter'}
         </span>
       </label>
@@ -232,7 +231,7 @@ export function LogFuelButton({
       <button
         type="button"
         onClick={open}
-        className="flex items-center gap-2 rounded-lg border border-black/15 px-4 py-2 text-sm font-medium hover:bg-black/5 dark:border-white/15 dark:hover:bg-white/5"
+        className="flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-base font-medium hover:bg-muted"
       >
         <Fuel className="size-4" />
         Catat Isi BBM
@@ -244,7 +243,7 @@ export function LogFuelButton({
         <form ref={formRef} onSubmit={submit} className={formClass}>
           <div className={bodyClass}>
           <div className="grid grid-cols-2 gap-3">
-            <label className="grid gap-1 text-sm">
+            <label className="grid gap-1 text-base">
               Tanggal
               <input
                 name="logDate"
@@ -254,7 +253,7 @@ export function LogFuelButton({
                 className={fieldClass}
               />
             </label>
-            <label className="grid gap-1 text-sm">
+            <label className="grid gap-1 text-base">
               Odometer (km)
               <input
                 name="odometer"
@@ -267,7 +266,7 @@ export function LogFuelButton({
             </label>
           </div>
 
-          <label className="grid gap-1 text-sm">
+          <label className="grid gap-1 text-base">
             Jenis BBM
             <select
               name="fuelType"
@@ -281,7 +280,7 @@ export function LogFuelButton({
                 </option>
               ))}
             </select>
-            <span className="flex items-center gap-1 text-xs text-zinc-500">
+            <span className="flex items-center gap-1 text-xs text-muted-foreground">
               <MapPin className="size-3" />
               {geoState === 'loading'
                 ? 'Mendeteksi lokasi untuk harga BBM…'
@@ -295,7 +294,7 @@ export function LogFuelButton({
 
           <FuelFields price={price} total={total} onPrice={setPrice} onTotal={setTotal} />
 
-          <label className="flex items-center gap-2 text-sm">
+          <label className="flex items-center gap-2 text-base">
             <input
               name="isFullTank"
               type="checkbox"
@@ -306,19 +305,19 @@ export function LogFuelButton({
             Tangki penuh (dibutuhkan untuk hitung KM/L)
           </label>
 
-          <label className="grid gap-1 text-sm">
+          <label className="grid gap-1 text-base">
             Catatan (opsional)
             <textarea name="notes" rows={2} maxLength={2000} className={fieldClass} />
           </label>
 
-          {error ? <p className="text-sm text-red-600">{error}</p> : null}
+          {error ? <p className="text-base text-overdue">{error}</p> : null}
           </div>
 
           <div className={footerClass}>
             <button
               type="button"
               onClick={() => dialogRef.current?.close()}
-              className="rounded-lg px-4 py-2 text-sm hover:bg-black/5 dark:hover:bg-white/5"
+              className="rounded-lg px-4 py-2 text-base hover:bg-muted"
             >
               Batal
             </button>
@@ -375,7 +374,7 @@ export function FuelRowActions({
         onClick={openEdit}
         aria-label="Edit catatan BBM"
         title="Edit"
-        className="rounded-lg border border-black/10 p-1.5 text-zinc-500 hover:bg-black/5 dark:border-white/10 dark:hover:bg-white/5"
+        className="rounded-lg border border-border p-1.5 text-muted-foreground hover:bg-muted"
       >
         <Pencil className="size-3.5" />
       </button>
@@ -396,7 +395,7 @@ export function FuelRowActions({
         <form ref={formRef} onSubmit={submit} className={formClass}>
           <div className={bodyClass}>
             <div className="grid grid-cols-2 gap-3">
-            <label className="grid gap-1 text-sm">
+            <label className="grid gap-1 text-base">
               Tanggal
               <input
                 name="logDate"
@@ -406,7 +405,7 @@ export function FuelRowActions({
                 className={fieldClass}
               />
             </label>
-            <label className="grid gap-1 text-sm">
+            <label className="grid gap-1 text-base">
               Odometer (km)
               <input
                 name="odometer"
@@ -419,7 +418,7 @@ export function FuelRowActions({
             </label>
           </div>
 
-          <label className="grid gap-1 text-sm">
+          <label className="grid gap-1 text-base">
             Jenis BBM
             <select
               name="fuelType"
@@ -436,7 +435,7 @@ export function FuelRowActions({
 
           <FuelFields price={price} total={total} onPrice={setPrice} onTotal={setTotal} />
 
-          <label className="flex items-center gap-2 text-sm">
+          <label className="flex items-center gap-2 text-base">
             <input
               name="isFullTank"
               type="checkbox"
@@ -447,7 +446,7 @@ export function FuelRowActions({
             Tangki penuh (dibutuhkan untuk hitung KM/L)
           </label>
 
-          <label className="grid gap-1 text-sm">
+          <label className="grid gap-1 text-base">
             Catatan (opsional)
             <textarea
               name="notes"
@@ -458,14 +457,14 @@ export function FuelRowActions({
             />
           </label>
 
-          {error ? <p className="text-sm text-red-600">{error}</p> : null}
+          {error ? <p className="text-base text-overdue">{error}</p> : null}
           </div>
 
           <div className={footerClass}>
             <button
               type="button"
               onClick={() => dialogRef.current?.close()}
-              className="rounded-lg px-4 py-2 text-sm hover:bg-black/5 dark:hover:bg-white/5"
+              className="rounded-lg px-4 py-2 text-base hover:bg-muted"
             >
               Batal
             </button>

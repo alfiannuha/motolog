@@ -90,27 +90,27 @@ export function InstallPrompt() {
 
   return (
     <div className="pwa-install-banner safe-bottom pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-3 pb-3">
-      <div className="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-2xl border border-white/10 bg-zinc-900 p-3 text-zinc-100 shadow-xl">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/10">
+      <div className="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-2xl border border-border bg-card p-3 text-foreground shadow-xl">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-muted">
           {platform === 'ios' ? <Share className="size-5" /> : <Download className="size-5" />}
         </span>
 
-        <div className="min-w-0 flex-1 text-sm">
+        <div className="min-w-0 flex-1 text-base">
           <p className="font-medium">Pasang MotoLog</p>
           {platform === 'ios' ? (
-            <p className="text-zinc-400">
+            <p className="text-muted-foreground">
               Ketuk ikon <Share className="inline size-3.5 align-text-bottom" /> Share, lalu
               pilih &ldquo;Add to Home Screen&rdquo;.
             </p>
           ) : (
-            <p className="text-zinc-400">Akses lebih cepat dari layar utama HP-mu.</p>
+            <p className="text-muted-foreground">Akses lebih cepat dari layar utama HP-mu.</p>
           )}
         </div>
 
         {platform === 'android' ? (
           <button
             onClick={install}
-            className="shrink-0 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-black"
+            className="shrink-0 rounded-xl bg-primary min-h-12 px-3 py-2 text-base font-semibold text-primary-foreground"
           >
             Pasang
           </button>
@@ -119,7 +119,7 @@ export function InstallPrompt() {
         <button
           onClick={dismiss}
           aria-label="Tutup"
-          className="shrink-0 rounded-lg p-2 text-zinc-400 hover:bg-white/10"
+          className="shrink-0 rounded-lg p-2 text-muted-foreground hover:bg-muted"
         >
           <X className="size-4" />
         </button>

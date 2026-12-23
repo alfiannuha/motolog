@@ -10,8 +10,7 @@ import {
 } from '@/actions/workshops'
 import type { TrustedWorkshop } from '@/types'
 
-const fieldClass =
-  'w-full rounded-lg border border-black/15 bg-transparent px-3 py-2 text-sm outline-none focus:border-black dark:border-white/15 dark:focus:border-white'
+const fieldClass = 'field'
 
 function Stars({ rating }: { rating: number }) {
   return (
@@ -22,7 +21,7 @@ function Stars({ rating }: { rating: number }) {
           className={`size-3.5 ${
             index < rating
               ? 'fill-amber-400 text-amber-400'
-              : 'text-zinc-300 dark:text-zinc-600'
+              : 'text-foreground '
           }`}
         />
       ))}
@@ -56,7 +55,7 @@ function WorkshopForm({
 
   return (
     <form onSubmit={submit} className="grid gap-3">
-      <label className="grid gap-1 text-sm">
+      <label className="grid gap-1 text-base">
         Nama bengkel
         <input
           name="name"
@@ -68,7 +67,7 @@ function WorkshopForm({
         />
       </label>
 
-      <label className="grid gap-1 text-sm">
+      <label className="grid gap-1 text-base">
         Spesialisasi
         <input
           name="specialty"
@@ -79,7 +78,7 @@ function WorkshopForm({
         />
       </label>
 
-      <label className="grid gap-1 text-sm">
+      <label className="grid gap-1 text-base">
         Alamat / link Maps
         <input
           name="addressOrMapsUrl"
@@ -90,7 +89,7 @@ function WorkshopForm({
       </label>
 
       <div className="grid grid-cols-2 gap-3">
-        <label className="grid gap-1 text-sm">
+        <label className="grid gap-1 text-base">
           Telepon
           <input
             name="phoneNumber"
@@ -100,7 +99,7 @@ function WorkshopForm({
             className={fieldClass}
           />
         </label>
-        <label className="grid gap-1 text-sm">
+        <label className="grid gap-1 text-base">
           Rating (1-5)
           <input
             name="rating"
@@ -114,7 +113,7 @@ function WorkshopForm({
         </label>
       </div>
 
-      <label className="grid gap-1 text-sm">
+      <label className="grid gap-1 text-base">
         Catatan
         <textarea
           name="notes"
@@ -126,20 +125,20 @@ function WorkshopForm({
         />
       </label>
 
-      {error ? <p className="text-sm text-red-600">{error}</p> : null}
+      {error ? <p className="text-base text-overdue">{error}</p> : null}
 
       <div className="flex justify-end gap-2">
         <button
           type="button"
           onClick={onDone}
-          className="rounded-lg px-4 py-2 text-sm hover:bg-black/5 dark:hover:bg-white/5"
+          className="rounded-lg px-4 py-2 text-base hover:bg-muted"
         >
           Batal
         </button>
         <button
           type="submit"
           disabled={pending}
-          className="flex items-center gap-2 rounded-lg bg-black px-4 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-white dark:text-black"
+          className="flex items-center gap-2 rounded-xl bg-primary min-h-12 px-4 py-2.5 text-base font-medium text-primary-foreground disabled:opacity-50 "
         >
           {pending ? <Loader2 className="size-4 animate-spin" /> : null}
           Simpan
@@ -169,7 +168,7 @@ function WorkshopCard({
 
   if (editing) {
     return (
-      <li className="rounded-xl border border-black/10 bg-white p-4 dark:border-white/10 dark:bg-zinc-900">
+      <li className="rounded-xl border border-border  p-4  bg-card">
         <WorkshopForm
           vehicleId={vehicleId}
           workshop={workshop}
@@ -182,15 +181,15 @@ function WorkshopCard({
   const mapsUrl = workshop.address_or_maps_url
 
   return (
-    <li className="rounded-xl border border-black/10 bg-white p-4 dark:border-white/10 dark:bg-zinc-900">
+    <li className="rounded-xl border border-border  p-4  bg-card">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="flex flex-wrap items-center gap-2 font-medium">
-            <Wrench className="size-4 text-zinc-400" />
+            <Wrench className="size-4 text-muted-foreground" />
             {workshop.name}
           </p>
           {workshop.specialty ? (
-            <p className="mt-0.5 text-xs text-zinc-500">{workshop.specialty}</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">{workshop.specialty}</p>
           ) : null}
           <div className="mt-1.5">
             <Stars rating={workshop.rating ?? 5} />
@@ -200,7 +199,7 @@ function WorkshopCard({
           <button
             type="button"
             onClick={() => setEditing(true)}
-            className="rounded-lg border border-black/10 px-2 py-1 text-xs hover:bg-black/5 dark:border-white/10 dark:hover:bg-white/5"
+            className="rounded-lg border border-border px-2 py-1 text-xs hover:bg-muted"
           >
             Edit
           </button>
@@ -209,20 +208,20 @@ function WorkshopCard({
             onClick={remove}
             disabled={pending}
             aria-label={`Hapus ${workshop.name}`}
-            className="rounded-lg border border-black/10 p-1.5 text-zinc-500 hover:bg-black/5 disabled:opacity-50 dark:border-white/10 dark:hover:bg-white/5"
+            className="rounded-lg border border-border p-1.5 text-muted-foreground hover:bg-muted disabled:opacity-50  hover:bg-muted"
           >
             <Trash2 className="size-3.5" />
           </button>
         </div>
       </div>
 
-      <div className="mt-2 grid gap-1 text-xs text-zinc-500">
+      <div className="mt-2 grid gap-1 text-xs text-muted-foreground">
         {mapsUrl ? (
           <a
             href={mapsUrl.startsWith('http') ? mapsUrl : undefined}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-1.5 hover:text-black dark:hover:text-white"
+            className="flex items-center gap-1.5 hover:text-foreground dark:hover:text-white"
           >
             <MapPin className="size-3.5 shrink-0" />
             <span className="truncate">{mapsUrl}</span>
@@ -231,7 +230,7 @@ function WorkshopCard({
         {workshop.phone_number ? (
           <a
             href={`tel:${workshop.phone_number}`}
-            className="flex items-center gap-1.5 hover:text-black dark:hover:text-white"
+            className="flex items-center gap-1.5 hover:text-foreground dark:hover:text-white"
           >
             <Phone className="size-3.5 shrink-0" />
             {workshop.phone_number}
@@ -240,7 +239,7 @@ function WorkshopCard({
         {workshop.notes ? <p>{workshop.notes}</p> : null}
       </div>
 
-      {error ? <p className="mt-2 text-xs text-red-600">{error}</p> : null}
+      {error ? <p className="mt-2 text-xs text-overdue">{error}</p> : null}
     </li>
   )
 }
@@ -257,14 +256,14 @@ export function WorkshopsPanel({
   return (
     <section>
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">
+        <h2 className="text-base font-semibold uppercase tracking-wide text-muted-foreground">
           Bengkel Langganan
         </h2>
         {!adding ? (
           <button
             type="button"
             onClick={() => setAdding(true)}
-            className="flex items-center gap-1.5 rounded-lg border border-black/10 px-3 py-1.5 text-xs font-medium hover:bg-black/5 dark:border-white/10 dark:hover:bg-white/5"
+            className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted"
           >
             <Plus className="size-3.5" />
             Tambah
@@ -274,13 +273,13 @@ export function WorkshopsPanel({
 
       <ul className="grid gap-3">
         {adding ? (
-          <li className="rounded-xl border border-black/10 bg-white p-4 dark:border-white/10 dark:bg-zinc-900">
+          <li className="rounded-xl border border-border  p-4  bg-card">
             <WorkshopForm vehicleId={vehicleId} onDone={() => setAdding(false)} />
           </li>
         ) : null}
 
         {workshops.length === 0 && !adding ? (
-          <li className="rounded-xl border border-dashed border-black/15 p-6 text-center text-sm text-zinc-500 dark:border-white/15">
+          <li className="rounded-xl border border-dashed border-border p-6 text-center text-base text-muted-foreground ">
             Belum ada bengkel langganan. Simpan bengkel favoritmu.
           </li>
         ) : null}

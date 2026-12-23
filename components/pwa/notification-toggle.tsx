@@ -80,7 +80,7 @@ export function NotificationToggle() {
       disabled={busy || !VAPID_PUBLIC_KEY}
       aria-pressed={subscribed}
       title={subscribed ? 'Matikan notifikasi servis' : 'Aktifkan notifikasi servis'}
-      className="flex items-center gap-2 rounded-lg border border-black/10 px-3 py-2 text-sm font-medium hover:bg-black/5 disabled:opacity-50 dark:border-white/10 dark:hover:bg-white/5"
+      className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-base font-medium hover:bg-muted disabled:opacity-50  hover:bg-muted"
     >
       {busy ? (
         <Loader2 className="size-4 animate-spin" />

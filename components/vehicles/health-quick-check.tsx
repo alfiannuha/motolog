@@ -25,16 +25,15 @@ import {
 import { formatDate } from '@/lib/utils'
 import type { BatteryLog, TireLog, VehicleSpec } from '@/types'
 
-const fieldClass =
-  'w-full rounded-lg border border-black/15 bg-transparent px-3 py-2 text-sm outline-none focus:border-black dark:border-white/15 dark:focus:border-white'
+const fieldClass = 'field'
 
 const BADGE = {
   healthy:
-    'bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-400',
+    'bg-safe/15 text-safe',
   warning:
-    'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400',
-  critical: 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-400',
-  unknown: 'bg-black/5 text-zinc-500 dark:bg-white/10 dark:text-zinc-400',
+    'bg-due/15 text-due',
+  critical: 'bg-overdue/15 text-overdue',
+  unknown: 'bg-muted text-muted-foreground bg-muted ',
 } as const
 
 function todayInputValue(): string {
@@ -63,11 +62,11 @@ function PressureCard({
           : { text: 'Belum ada data', badge: BADGE.unknown, Icon: CircleAlert }
 
   return (
-    <div className="rounded-xl border border-black/10 bg-white p-4 dark:border-white/10 dark:bg-zinc-900">
+    <div className="rounded-xl border border-border  p-4  bg-card">
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="font-medium">{label}</p>
-          <p className="text-xs text-zinc-500">Anjuran {recommended} psi</p>
+          <p className="text-xs text-muted-foreground">Anjuran {recommended} psi</p>
         </div>
         <Badge className={`gap-1 ${meta.badge}`}>
           <meta.Icon className="size-3.5" />
@@ -163,7 +162,7 @@ export function HealthQuickCheck({
   return (
     <section className="mb-8">
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">
+        <h2 className="text-base font-semibold uppercase tracking-wide text-muted-foreground">
           Ban &amp; Aki
         </h2>
         <Dialog open={open} onOpenChange={changeOpen}>
@@ -172,7 +171,7 @@ export function HealthQuickCheck({
               type="button"
               variant="outline"
               size="sm"
-              className="border-black/10 dark:border-white/10"
+              className="border-border "
             >
               <Plus className="size-3.5" />
               Catat Tekanan Ban &amp; Aki
@@ -189,12 +188,12 @@ export function HealthQuickCheck({
 
             <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
               <div className="grid flex-1 gap-4 overflow-y-auto px-4 py-4">
-              <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 Tekanan Angin Ban
               </p>
               <div className="grid grid-cols-2 gap-3">
                 <div className="grid gap-1">
-                  <Label htmlFor="tire-date" className="text-sm font-normal">
+                  <Label htmlFor="tire-date" className="text-base font-normal">
                     Tanggal
                   </Label>
                   <input
@@ -207,7 +206,7 @@ export function HealthQuickCheck({
                   />
                 </div>
                 <div className="grid gap-1">
-                  <Label htmlFor="tire-tread" className="text-sm font-normal">
+                  <Label htmlFor="tire-tread" className="text-base font-normal">
                     Kondisi tapak
                   </Label>
                   <select
@@ -224,7 +223,7 @@ export function HealthQuickCheck({
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="grid gap-1">
-                  <Label htmlFor="tire-front" className="text-sm font-normal">
+                  <Label htmlFor="tire-front" className="text-base font-normal">
                     Depan (psi)
                   </Label>
                   <Input
@@ -241,7 +240,7 @@ export function HealthQuickCheck({
                   />
                 </div>
                 <div className="grid gap-1">
-                  <Label htmlFor="tire-rear" className="text-sm font-normal">
+                  <Label htmlFor="tire-rear" className="text-base font-normal">
                     Belakang (psi)
                   </Label>
                   <Input
@@ -259,11 +258,11 @@ export function HealthQuickCheck({
                 </div>
               </div>
 
-              <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 Kesehatan Aki
               </p>
               <div className="grid gap-1">
-                <Label htmlFor="battery-voltage" className="text-sm font-normal">
+                <Label htmlFor="battery-voltage" className="text-base font-normal">
                   Tegangan (V, opsional)
                 </Label>
                 <Input
@@ -279,10 +278,10 @@ export function HealthQuickCheck({
                 />
               </div>
 
-              {error ? <p className="text-sm text-red-600">{error}</p> : null}
+              {error ? <p className="text-base text-overdue">{error}</p> : null}
               </div>
 
-              <div className="flex justify-end gap-2 border-t border-black/10 px-4 py-3 dark:border-white/10">
+              <div className="flex justify-end gap-2 border-t border-border px-4 py-3 ">
                 <Button
                   type="button"
                   variant="ghost"
@@ -312,14 +311,14 @@ export function HealthQuickCheck({
           recommended={rearRecommended}
         />
 
-        <div className="rounded-xl border border-black/10 bg-white p-4 sm:col-span-2 dark:border-white/10 dark:bg-zinc-900">
+        <div className="rounded-xl border border-border  p-4 sm:col-span-2  bg-card">
           <div className="flex items-start justify-between gap-2">
             <div>
               <p className="flex items-center gap-1.5 font-medium">
-                <Battery className="size-4 text-zinc-400" />
+                <Battery className="size-4 text-muted-foreground" />
                 Kesehatan Aki
               </p>
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-muted-foreground">
                 {latestBattery
                   ? `Terakhir dicek ${formatDate(latestBattery.check_date)}`
                   : 'Belum pernah dicek'}
@@ -330,7 +329,7 @@ export function HealthQuickCheck({
           <p className="mt-3 text-2xl font-bold">
             {voltage == null ? '—' : `${voltage} V`}
           </p>
-          <p className="mt-1 text-xs text-zinc-500">
+          <p className="mt-1 text-xs text-muted-foreground">
             Sehat ≥ 12.4V · Lemah &lt; 12.0V (mesin mati)
           </p>
         </div>
@@ -341,7 +340,7 @@ export function HealthQuickCheck({
           {tireAssessment.issues.map((issue) => (
             <li
               key={issue}
-              className="flex items-start gap-1.5 text-xs text-amber-600 dark:text-amber-400"
+              className="flex items-start gap-1.5 text-xs text-due text-due"
             >
               <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
               {issue}

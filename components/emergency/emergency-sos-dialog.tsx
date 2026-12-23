@@ -181,7 +181,7 @@ export function EmergencySosDialog({
                     </summary>
                     <ol className="mt-2 grid gap-1.5 border-t border-white/10 pt-2">
                       {guide.steps.map((step, index) => (
-                        <li key={step} className="flex gap-2 text-sm text-zinc-300">
+                        <li key={step} className="flex gap-2 text-base text-zinc-300">
                           <span className="font-semibold text-amber-400">
                             {index + 1}.
                           </span>

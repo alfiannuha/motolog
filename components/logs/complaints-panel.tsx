@@ -12,8 +12,7 @@ import { Badge } from '@/components/ui/badge'
 import { categoryLabel, severityMeta, SYMPTOM_CATEGORIES } from '@/lib/checklist'
 import type { VehicleComplaint } from '@/types'
 
-const fieldClass =
-  'w-full rounded-lg border border-black/15 bg-transparent px-3 py-2 text-sm outline-none focus:border-black dark:border-white/15 dark:focus:border-white'
+const fieldClass = 'field'
 
 export function ComplaintsPanel({
   vehicleId,
@@ -27,14 +26,14 @@ export function ComplaintsPanel({
   return (
     <section>
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">
+        <h2 className="text-base font-semibold uppercase tracking-wide text-muted-foreground">
           Keluhan Kendaraan
         </h2>
         {!adding ? (
           <button
             type="button"
             onClick={() => setAdding(true)}
-            className="flex items-center gap-1.5 rounded-lg border border-black/10 px-3 py-1.5 text-xs font-medium hover:bg-black/5 dark:border-white/10 dark:hover:bg-white/5"
+            className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted"
           >
             <Plus className="size-3.5" />
             Catat Keluhan
@@ -51,7 +50,7 @@ export function ComplaintsPanel({
         ) : null}
 
         {complaints.length === 0 && !adding ? (
-          <p className="rounded-xl border border-dashed border-black/15 p-6 text-center text-sm text-zinc-500 dark:border-white/15">
+          <p className="rounded-xl border border-dashed border-border p-6 text-center text-base text-muted-foreground ">
             Tidak ada keluhan aktif. Catat bunyi atau gejala agar tidak lupa saat
             ke bengkel.
           </p>
@@ -92,9 +91,9 @@ function AddComplaintForm({
   return (
     <form
       onSubmit={submit}
-      className="grid gap-3 rounded-xl border border-black/10 bg-white p-4 dark:border-white/10 dark:bg-zinc-900"
+      className="grid gap-3 rounded-xl border border-border  p-4  bg-card"
     >
-      <label className="grid gap-1 text-sm">
+      <label className="grid gap-1 text-base">
         Keluhan / gejala
         <input
           name="title"
@@ -107,7 +106,7 @@ function AddComplaintForm({
       </label>
 
       <div className="grid grid-cols-2 gap-3">
-        <label className="grid gap-1 text-sm">
+        <label className="grid gap-1 text-base">
           Kategori
           <select name="symptomCategory" defaultValue="other" className={fieldClass}>
             {SYMPTOM_CATEGORIES.map((category) => (
@@ -117,7 +116,7 @@ function AddComplaintForm({
             ))}
           </select>
         </label>
-        <label className="grid gap-1 text-sm">
+        <label className="grid gap-1 text-base">
           Tingkat
           <select name="severity" defaultValue="medium" className={fieldClass}>
             <option value="low">Rendah</option>
@@ -127,20 +126,20 @@ function AddComplaintForm({
         </label>
       </div>
 
-      {error ? <p className="text-sm text-red-600">{error}</p> : null}
+      {error ? <p className="text-base text-overdue">{error}</p> : null}
 
       <div className="flex justify-end gap-2">
         <button
           type="button"
           onClick={onDone}
-          className="rounded-lg px-4 py-2 text-sm hover:bg-black/5 dark:hover:bg-white/5"
+          className="rounded-lg px-4 py-2 text-base hover:bg-muted"
         >
           Batal
         </button>
         <button
           type="submit"
           disabled={pending}
-          className="flex items-center gap-2 rounded-lg bg-black px-4 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-white dark:text-black"
+          className="flex items-center gap-2 rounded-xl bg-primary min-h-12 px-4 py-2.5 text-base font-medium text-primary-foreground disabled:opacity-50 "
         >
           {pending ? <Loader2 className="size-4 animate-spin" /> : null}
           Simpan
@@ -177,21 +176,21 @@ function ComplaintCard({
   }
 
   return (
-    <div className="rounded-xl border border-black/10 bg-white p-4 dark:border-white/10 dark:bg-zinc-900">
+    <div className="rounded-xl border border-border  p-4  bg-card">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className={`font-medium ${resolved ? 'text-zinc-500 line-through' : ''}`}>
+          <p className={`font-medium ${resolved ? 'text-muted-foreground line-through' : ''}`}>
             {complaint.title}
           </p>
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
-            <Badge className="rounded bg-black/5 px-1.5 text-[10px] font-medium tracking-wide text-zinc-500 uppercase dark:bg-white/10">
+            <Badge className="rounded bg-muted px-1.5 text-[10px] font-medium tracking-wide text-muted-foreground uppercase bg-muted">
               {categoryLabel(complaint.symptom_category)}
             </Badge>
             {!resolved ? (
               <Badge className={`${severity.badge}`}>{severity.label}</Badge>
             ) : null}
             {resolved ? (
-              <Badge className="bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-400">
+              <Badge className="bg-safe/15 text-safe">
                 Selesai
               </Badge>
             ) : null}
@@ -204,7 +203,7 @@ function ComplaintCard({
             onClick={toggle}
             disabled={pending}
             title={resolved ? 'Tandai belum selesai' : 'Tandai selesai'}
-            className="rounded-lg border border-black/10 p-1.5 text-zinc-500 hover:bg-black/5 disabled:opacity-50 dark:border-white/10 dark:hover:bg-white/5"
+            className="rounded-lg border border-border p-1.5 text-muted-foreground hover:bg-muted disabled:opacity-50  hover:bg-muted"
           >
             {resolved ? (
               <RotateCcw className="size-3.5" />
@@ -217,14 +216,14 @@ function ComplaintCard({
             onClick={remove}
             disabled={pending}
             aria-label="Hapus keluhan"
-            className="rounded-lg border border-black/10 p-1.5 text-zinc-500 hover:bg-black/5 disabled:opacity-50 dark:border-white/10 dark:hover:bg-white/5"
+            className="rounded-lg border border-border p-1.5 text-muted-foreground hover:bg-muted disabled:opacity-50  hover:bg-muted"
           >
             <Trash2 className="size-3.5" />
           </button>
         </div>
       </div>
 
-      {error ? <p className="mt-2 text-xs text-red-600">{error}</p> : null}
+      {error ? <p className="mt-2 text-xs text-overdue">{error}</p> : null}
     </div>
   )
 }

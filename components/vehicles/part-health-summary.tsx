@@ -1,41 +1,17 @@
-import { CalendarClock, CircleAlert, CircleCheck, TrendingDown, TriangleAlert } from 'lucide-react'
+import { CalendarClock, TrendingDown } from 'lucide-react'
 
-import { Badge } from '@/components/ui/badge'
+import { EmptyState } from '@/components/ui/empty-state'
+import { ProgressBar } from '@/components/ui/progress-bar'
+import { StatusBadge, type StatusKind } from '@/components/ui/status-badge'
+import { Wrench } from 'lucide-react'
 import { formatKm } from '@/lib/utils'
 import type { PartForecast } from '@/lib/prediction'
 import type { HealthStatus, PartStatus } from '@/types'
 
-const STATUS_META: Record<
-  HealthStatus,
-  {
-    label: string
-    icon: typeof CircleCheck
-    badge: string
-    bar: string
-    text: string
-  }
-> = {
-  healthy: {
-    label: 'Aman',
-    icon: CircleCheck,
-    badge: 'bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-400',
-    bar: 'bg-green-500',
-    text: 'text-green-600 dark:text-green-400',
-  },
-  warning: {
-    label: 'Segera',
-    icon: TriangleAlert,
-    badge: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400',
-    bar: 'bg-amber-500',
-    text: 'text-amber-600 dark:text-amber-400',
-  },
-  critical: {
-    label: 'Overdue',
-    icon: CircleAlert,
-    badge: 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-400',
-    bar: 'bg-red-500',
-    text: 'text-red-600 dark:text-red-400',
-  },
+const STATUS: Record<HealthStatus, StatusKind> = {
+  healthy: 'healthy',
+  warning: 'warning',
+  critical: 'critical',
 }
 
 function remainingLabel(value: number, unit: string): string {
@@ -78,16 +54,18 @@ export function PartHealthSummary({
 }) {
   if (parts.length === 0) {
     return (
-      <p className="rounded-xl border border-dashed border-black/15 p-6 text-center text-sm text-zinc-500 dark:border-white/15">
-        Belum ada aturan servis untuk kendaraan ini.
-      </p>
+      <EmptyState
+        icon={Wrench}
+        title="Belum ada aturan servis"
+        description="Tambahkan komponen dan interval servis untuk kendaraan ini."
+      />
     )
   }
 
   const usageBanner =
     forecasts && dailyKm != null ? (
-      <div className="flex items-center gap-2 rounded-lg bg-black/[.03] px-3 py-2 text-xs text-zinc-600 sm:col-span-2 dark:bg-white/5 dark:text-zinc-300">
-        <TrendingDown className="size-3.5 shrink-0" />
+      <div className="flex items-center gap-2 rounded-xl bg-muted px-3 py-2 text-base text-muted-foreground sm:col-span-2">
+        <TrendingDown className="size-3.5 shrink-0" aria-hidden="true" />
         {estimated
           ? `Prediksi memakai estimasi ${dailyKm.toLocaleString('id-ID')} km/hari`
           : `Laju tempuh terdeteksi ${dailyKm.toLocaleString('id-ID', { maximumFractionDigits: 1 })} km/hari`}
@@ -98,34 +76,36 @@ export function PartHealthSummary({
     <div className="grid gap-3 sm:grid-cols-2">
       {usageBanner}
       {parts.map((part) => {
-        const meta = STATUS_META[part.status]
-        const Icon = meta.icon
+        const status = STATUS[part.status]
         const forecast = forecasts?.[part.ruleId]
+        const detail =
+          part.remainingKm != null
+            ? remainingLabel(part.remainingKm, 'km')
+            : part.remainingDays != null
+              ? remainingLabel(part.remainingDays, 'hari')
+              : undefined
 
         return (
           <div
             key={part.ruleId}
-            className="rounded-xl border border-black/10 bg-white p-4 dark:border-white/10 dark:bg-zinc-900"
+            className="rounded-xl border border-border bg-card p-4 text-card-foreground"
           >
             <div className="flex items-start justify-between gap-2">
-              <div>
-                <p className="font-medium">{part.partName}</p>
-                <p className="text-xs text-zinc-500">{intervalLabel(part)}</p>
+              <div className="min-w-0">
+                <p className="font-medium break-words">{part.partName}</p>
+                <p className="text-base text-muted-foreground">{intervalLabel(part)}</p>
               </div>
-              <Badge className={`gap-1 ${meta.badge}`}>
-                <Icon className="size-3.5" />
-                {meta.label}
-              </Badge>
+              <StatusBadge status={status} detail={detail} />
             </div>
 
-            <div className="mt-3 h-2 overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
-              <div
-                className={`h-full rounded-full ${meta.bar}`}
-                style={{ width: `${part.percentageRemaining}%` }}
-              />
-            </div>
+            <ProgressBar
+              value={part.percentageRemaining}
+              status={status}
+              label={`Sisa ${part.partName}`}
+              className="mt-3"
+            />
 
-            <div className={`mt-2 flex flex-wrap gap-x-3 gap-y-0.5 text-xs font-medium ${meta.text}`}>
+            <div className="mt-2 flex flex-wrap gap-x-3 gap-y-0.5 text-base font-medium text-muted-foreground">
               {part.remainingKm != null ? (
                 <span>{remainingLabel(part.remainingKm, 'km')}</span>
               ) : null}
@@ -134,13 +114,13 @@ export function PartHealthSummary({
               ) : null}
             </div>
 
-            <p className="mt-1 text-xs text-zinc-500">
+            <p className="mt-1 text-base text-muted-foreground">
               Terakhir servis {formatKm(part.lastServiceOdometer)}
             </p>
 
             {forecast && forecast.dueDate ? (
-              <p className="mt-1 flex items-center gap-1 text-xs text-zinc-500">
-                <CalendarClock className="size-3.5" />
+              <p className="mt-1 flex items-center gap-1 text-base text-muted-foreground">
+                <CalendarClock className="size-3.5" aria-hidden="true" />
                 Prediksi jatuh tempo {formatDate(forecast.dueDate)}
                 {forecast.daysUntilDue != null
                   ? ` (${countdownDays(forecast.daysUntilDue)})`

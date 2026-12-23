@@ -5,18 +5,17 @@ import { useRef, useState, useTransition } from 'react'
 
 import { createVehicle } from '@/actions/vehicles'
 
-const fieldClass =
-  'w-full rounded-lg border border-black/15 bg-transparent px-3 py-2 text-sm outline-none focus:border-black dark:border-white/15 dark:focus:border-white'
+const fieldClass = 'field'
 
 const dialogClass =
-  'm-auto flex max-h-[92vh] w-[min(92vw,420px)] flex-col overflow-hidden rounded-2xl border border-black/10 bg-white p-0 backdrop:bg-black/40 dark:border-white/10 dark:bg-zinc-900'
+  'm-auto flex max-h-[92vh] w-[min(92vw,420px)] flex-col overflow-hidden rounded-2xl border border-border  p-0 backdrop:bg-black/40  bg-card'
 
 const formClass = 'flex min-h-0 flex-1 flex-col'
 
 const bodyClass = 'grid flex-1 gap-3 overflow-y-auto px-5 py-4'
 
 const footerClass =
-  'flex justify-end gap-2 border-t border-black/10 px-5 py-3 dark:border-white/10'
+  'flex justify-end gap-2 border-t border-border px-5 py-3 '
 
 export function NewVehicleDialog() {
   const [error, setError] = useState<string | null>(null)
@@ -50,7 +49,7 @@ export function NewVehicleDialog() {
           setError(null)
           dialogRef.current?.showModal()
         }}
-        className="flex items-center gap-1 rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:opacity-90 dark:bg-white dark:text-black"
+        className="flex items-center gap-1 rounded-xl bg-primary min-h-12 px-4 py-2.5 text-base font-medium text-primary-foreground hover:opacity-90 "
       >
         <Plus className="size-4" />
         Tambah Kendaraan
@@ -61,7 +60,7 @@ export function NewVehicleDialog() {
 
         <form ref={formRef} onSubmit={submit} className={formClass}>
           <div className={bodyClass}>
-          <label className="grid gap-1 text-sm">
+          <label className="grid gap-1 text-base">
             Nama kendaraan
             <input
               name="name"
@@ -72,7 +71,7 @@ export function NewVehicleDialog() {
             />
           </label>
 
-          <label className="grid gap-1 text-sm">
+          <label className="grid gap-1 text-base">
             Nomor polisi
             <input
               name="license_plate"
@@ -84,7 +83,7 @@ export function NewVehicleDialog() {
           </label>
 
           <div className="grid grid-cols-2 gap-3">
-            <label className="grid gap-1 text-sm">
+            <label className="grid gap-1 text-base">
               Jenis
               <select
                 name="vehicle_type"
@@ -97,7 +96,7 @@ export function NewVehicleDialog() {
               </select>
             </label>
 
-            <label className="grid gap-1 text-sm">
+            <label className="grid gap-1 text-base">
               Tahun
               <input
                 name="manufacture_year"
@@ -112,9 +111,9 @@ export function NewVehicleDialog() {
           </div>
 
           <fieldset className="grid gap-2">
-            <legend className="text-sm">Transmisi</legend>
+            <legend className="text-base">Transmisi</legend>
             <div className="grid grid-cols-2 gap-3">
-              <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-black/15 px-3 py-2 text-sm has-[:checked]:border-black has-[:checked]:bg-black/5 dark:border-white/15 dark:has-[:checked]:border-white dark:has-[:checked]:bg-white/10">
+              <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-border px-3 py-2 text-base has-[:checked]:border-border has-[:checked]:bg-muted  ">
                 <input
                   type="radio"
                   name="transmission_type"
@@ -125,7 +124,7 @@ export function NewVehicleDialog() {
                 />
                 {vehicleType === 'motorcycle' ? 'Matic (CVT)' : 'Matic'}
               </label>
-              <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-black/15 px-3 py-2 text-sm has-[:checked]:border-black has-[:checked]:bg-black/5 dark:border-white/15 dark:has-[:checked]:border-white dark:has-[:checked]:bg-white/10">
+              <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-border px-3 py-2 text-base has-[:checked]:border-border has-[:checked]:bg-muted  ">
                 <input
                   type="radio"
                   name="transmission_type"
@@ -139,7 +138,7 @@ export function NewVehicleDialog() {
             </div>
           </fieldset>
 
-          <label className="grid gap-1 text-sm">
+          <label className="grid gap-1 text-base">
             Odometer awal (km)
             <input
               name="current_odometer"
@@ -150,21 +149,21 @@ export function NewVehicleDialog() {
             />
           </label>
 
-          {error ? <p className="text-sm text-red-600">{error}</p> : null}
+          {error ? <p className="text-base text-overdue">{error}</p> : null}
           </div>
 
           <div className={footerClass}>
             <button
               type="button"
               onClick={() => dialogRef.current?.close()}
-              className="rounded-lg px-4 py-2 text-sm hover:bg-black/5 dark:hover:bg-white/5"
+              className="rounded-lg px-4 py-2 text-base hover:bg-muted"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={pending}
-              className="flex items-center gap-2 rounded-lg bg-black px-4 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-white dark:text-black"
+              className="flex items-center gap-2 rounded-xl bg-primary min-h-12 px-4 py-2.5 text-base font-medium text-primary-foreground disabled:opacity-50 "
             >
               {pending ? <Loader2 className="size-4 animate-spin" /> : null}
               Simpan

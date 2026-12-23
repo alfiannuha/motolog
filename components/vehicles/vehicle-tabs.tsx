@@ -23,17 +23,18 @@ export function VehicleTabs({
     | 'settings'
 }) {
   return (
-    <nav className="mb-6 flex gap-1 overflow-x-auto rounded-xl border border-black/10 bg-white p-1 dark:border-white/10 dark:bg-zinc-900">
+    <nav className="mb-6 flex gap-1 overflow-x-auto rounded-xl border border-border bg-card p-1">
       {TABS.map((tab) => {
         const isActive = tab.key === active
         return (
           <Link
             key={tab.key}
             href={`/vehicles/${vehicleId}${tab.href}`}
-            className={`shrink-0 flex-1 rounded-lg px-3 py-2 text-center text-sm font-medium transition ${
+            aria-current={isActive ? 'page' : undefined}
+            className={`min-h-12 shrink-0 flex-1 rounded-lg px-3 py-2 text-center text-base font-medium transition-colors duration-150 ${
               isActive
-                ? 'bg-black text-white dark:bg-white dark:text-black'
-                : 'text-zinc-500 hover:bg-black/5 dark:hover:bg-white/5'
+                ? 'bg-primary text-primary-foreground'
+                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
             }`}
           >
             {tab.label}

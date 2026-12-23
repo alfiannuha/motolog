@@ -19,6 +19,7 @@ import { PartHealthSummary } from '@/components/vehicles/part-health-summary'
 import { PassportButton } from '@/components/vehicles/passport-button'
 import { VehicleHeader } from '@/components/vehicles/vehicle-header'
 import { VehicleTabs } from '@/components/vehicles/vehicle-tabs'
+import { BottomNav } from '@/components/layout/bottom-nav'
 
 export default async function VehicleDetailPage({
   params,
@@ -43,10 +44,10 @@ export default async function VehicleDetailPage({
   const { vehicle, parts } = detail
 
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">
+    <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-6 pb-28">
       <Link
         href="/"
-        className="mb-4 inline-flex items-center gap-1 text-sm text-zinc-500 hover:text-black dark:hover:text-white"
+        className="mb-4 inline-flex items-center gap-1 text-base text-muted-foreground hover:text-foreground dark:hover:text-white"
       >
         <ArrowLeft className="size-4" />
         Kembali
@@ -77,7 +78,7 @@ export default async function VehicleDetailPage({
       />
 
       <section className="mb-8">
-        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-zinc-500">
+        <h2 className="mb-3 text-base font-semibold uppercase tracking-wide text-muted-foreground">
           Status Komponen
         </h2>
         <PartHealthSummary
@@ -89,11 +90,12 @@ export default async function VehicleDetailPage({
       </section>
 
       <section>
-        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-zinc-500">
+        <h2 className="mb-3 text-base font-semibold uppercase tracking-wide text-muted-foreground">
           Riwayat Servis
         </h2>
         <ServiceHistory vehicleId={vehicle.id} logs={history} parts={parts} />
       </section>
+      <BottomNav vehicleId={vehicle.id} />
     </main>
   )
 }

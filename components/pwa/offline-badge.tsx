@@ -23,7 +23,7 @@ export function OfflineBadge() {
 
   return (
     <div className="safe-top pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-center px-3 pt-2">
-      <span className="flex items-center gap-1.5 rounded-full bg-amber-500 px-3 py-1.5 text-xs font-semibold text-black shadow-lg">
+      <span className="flex items-center gap-1.5 rounded-full bg-due px-3 py-1.5 text-xs font-semibold text-background shadow-lg">
         <WifiOff className="size-3.5" />
         Mode offline — menampilkan data tersimpan
       </span>

@@ -12,21 +12,20 @@ import { Badge } from '@/components/ui/badge'
 import { formatDate, formatKm, formatRupiah, parseAmountToNumber } from '@/lib/utils'
 import type { MaintenanceLogWithItems, PartStatus } from '@/types'
 
-const fieldClass =
-  'w-full rounded-lg border border-black/15 bg-transparent px-3 py-2 text-sm outline-none focus:border-black dark:border-white/15 dark:focus:border-white'
+const fieldClass = 'field'
 
 const dialogClass =
-  'm-auto flex max-h-[92vh] w-[min(94vw,520px)] flex-col overflow-hidden rounded-2xl border border-black/10 bg-white p-0 backdrop:bg-black/40 dark:border-white/10 dark:bg-zinc-900'
+  'm-auto flex max-h-[92vh] w-[min(94vw,520px)] flex-col overflow-hidden rounded-2xl border border-border  p-0 backdrop:bg-black/40  bg-card'
 
 const formClass = 'flex min-h-0 flex-1 flex-col'
 
 const bodyClass = 'grid flex-1 gap-4 overflow-y-auto px-5 py-4'
 
 const footerClass =
-  'flex items-center justify-between gap-2 border-t border-black/10 px-5 py-3 dark:border-white/10'
+  'flex items-center justify-between gap-2 border-t border-border px-5 py-3 '
 
 const buttonClass =
-  'flex items-center gap-2 rounded-lg bg-black px-4 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-white dark:text-black'
+  'flex items-center gap-2 rounded-xl bg-primary min-h-12 px-4 py-2.5 text-base font-medium text-primary-foreground disabled:opacity-50 '
 
 type DraftItem = {
   key: number
@@ -74,10 +73,10 @@ export function ServiceHistory({
 
   if (logs.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-black/15 py-12 text-center dark:border-white/15">
-        <Wrench className="size-9 text-zinc-400" />
+      <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border py-12 text-center ">
+        <Wrench className="size-9 text-muted-foreground" />
         <p className="font-medium">Belum ada riwayat servis</p>
-        <p className="text-sm text-zinc-500">Catat servis pertama kendaraan ini.</p>
+        <p className="text-base text-muted-foreground">Catat servis pertama kendaraan ini.</p>
       </div>
     )
   }
@@ -87,34 +86,34 @@ export function ServiceHistory({
       <ul className="grid gap-3">
         {logs.map((log) => (
           <li key={log.id}>
-            <details className="group overflow-hidden rounded-xl border border-black/10 bg-white dark:border-white/10 dark:bg-zinc-900">
+            <details className="group overflow-hidden rounded-xl border border-border   bg-card">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4">
                 <div className="min-w-0">
                   <p className="font-medium">{formatDate(log.service_date)}</p>
-                  <p className="truncate text-xs text-zinc-500">
+                  <p className="truncate text-xs text-muted-foreground">
                     {log.workshop_name ?? 'Mandiri'} · {formatKm(log.odometer)}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2 text-right">
                   <p className="font-semibold">{formatRupiah(log.total_cost)}</p>
-                  <ChevronDown className="size-4 text-zinc-400 transition group-open:rotate-180" />
+                  <ChevronDown className="size-4 text-muted-foreground transition group-open:rotate-180" />
                 </div>
               </summary>
 
-              <div className="grid gap-3 border-t border-black/10 p-4 dark:border-white/10">
+              <div className="grid gap-3 border-t border-border p-4 ">
                 <ul className="grid gap-1.5">
                   {log.maintenance_log_items.map((item) => (
                     <li
                       key={item.id}
-                      className="flex items-center justify-between gap-3 text-sm"
+                      className="flex items-center justify-between gap-3 text-base"
                     >
                       <span className="flex min-w-0 items-center gap-2">
-                        <Badge className="rounded bg-black/5 px-1.5 text-[10px] font-medium tracking-wide text-zinc-500 uppercase dark:bg-white/10">
+                        <Badge className="rounded bg-muted px-1.5 text-[10px] font-medium tracking-wide text-muted-foreground uppercase bg-muted">
                           {item.item_type === 'part' ? 'Part' : 'Jasa'}
                         </Badge>
                         <span className="truncate">{item.item_name}</span>
                       </span>
-                      <span className="shrink-0 text-zinc-600 dark:text-zinc-300">
+                      <span className="shrink-0 text-muted-foreground ">
                         {formatRupiah(item.cost)}
                       </span>
                     </li>
@@ -122,7 +121,7 @@ export function ServiceHistory({
                 </ul>
 
                 {log.notes ? (
-                  <p className="rounded-lg bg-black/[.03] p-2 text-xs text-zinc-600 dark:bg-white/5 dark:text-zinc-300">
+                  <p className="rounded-lg bg-muted p-2 text-xs text-muted-foreground bg-muted ">
                     {log.notes}
                   </p>
                 ) : null}
@@ -132,7 +131,7 @@ export function ServiceHistory({
                     <button
                       type="button"
                       onClick={() => openPreview(log.receipt_image_url!)}
-                      className="flex w-fit items-center gap-1.5 rounded-lg border border-black/10 px-3 py-1.5 text-xs font-medium hover:bg-black/5 dark:border-white/10 dark:hover:bg-white/5"
+                      className="flex w-fit items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted"
                     >
                       <FileText className="size-3.5" />
                       Lihat nota
@@ -149,9 +148,9 @@ export function ServiceHistory({
       <dialog
         ref={previewRef}
         onClose={() => setPreview(null)}
-        className="m-auto w-[min(94vw,640px)] rounded-2xl border border-black/10 bg-white p-4 backdrop:bg-black/60 dark:border-white/10 dark:bg-zinc-900"
+        className="m-auto w-[min(94vw,640px)] rounded-2xl border border-border  p-4 backdrop:bg-black/60  bg-card"
       >
-        <div className="mb-2 flex items-center gap-2 text-sm font-medium">
+        <div className="mb-2 flex items-center gap-2 text-base font-medium">
           <ImageIcon className="size-4" />
           Nota Servis
         </div>
@@ -167,7 +166,7 @@ export function ServiceHistory({
           <button
             type="button"
             onClick={() => previewRef.current?.close()}
-            className="rounded-lg bg-black px-4 py-2 text-sm font-medium text-white dark:bg-white dark:text-black"
+            className="rounded-xl bg-primary min-h-12 px-4 py-2.5 text-base font-medium text-primary-foreground "
           >
             Tutup
           </button>
@@ -259,7 +258,7 @@ function ServiceRowActions({
         onClick={openEdit}
         aria-label="Edit catatan servis"
         title="Edit"
-        className="rounded-lg border border-black/10 p-1.5 text-zinc-500 hover:bg-black/5 dark:border-white/10 dark:hover:bg-white/5"
+        className="rounded-lg border border-border p-1.5 text-muted-foreground hover:bg-muted"
       >
         <Pencil className="size-3.5" />
       </button>
@@ -280,7 +279,7 @@ function ServiceRowActions({
         <form ref={formRef} onSubmit={submit} className={formClass}>
           <div className={bodyClass}>
           <div className="grid grid-cols-2 gap-3">
-            <label className="grid gap-1 text-sm">
+            <label className="grid gap-1 text-base">
               Tanggal
               <input
                 name="serviceDate"
@@ -290,7 +289,7 @@ function ServiceRowActions({
                 className={fieldClass}
               />
             </label>
-            <label className="grid gap-1 text-sm">
+            <label className="grid gap-1 text-base">
               Odometer (km)
               <input
                 name="odometer"
@@ -303,7 +302,7 @@ function ServiceRowActions({
             </label>
           </div>
 
-          <label className="grid gap-1 text-sm">
+          <label className="grid gap-1 text-base">
             Nama bengkel (opsional)
             <input
               name="workshopName"
@@ -316,11 +315,11 @@ function ServiceRowActions({
 
           <div className="grid gap-2">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-medium">Item pekerjaan</span>
+              <span className="text-base font-medium">Item pekerjaan</span>
               <button
                 type="button"
                 onClick={() => setItems((current) => [...current, newItem()])}
-                className="flex items-center gap-1 rounded-lg border border-black/10 px-2 py-1 text-xs font-medium hover:bg-black/5 dark:border-white/10 dark:hover:bg-white/5"
+                className="flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs font-medium hover:bg-muted"
               >
                 <Plus className="size-3.5" />
                 Tambah
@@ -330,7 +329,7 @@ function ServiceRowActions({
             {items.map((item) => (
               <div
                 key={item.key}
-                className="grid gap-2 rounded-lg border border-black/10 p-3 dark:border-white/10"
+                className="grid gap-2 rounded-lg border border-border p-3 "
               >
                 <select
                   value={item.ruleId}
@@ -363,7 +362,7 @@ function ServiceRowActions({
                         itemType: event.target.value as DraftItem['itemType'],
                       })
                     }
-                    className="w-32 rounded-lg border border-black/15 bg-transparent px-2 py-2 text-sm outline-none focus:border-black dark:border-white/15 dark:focus:border-white dark:bg-zinc-900"
+                    className="w-32 rounded-lg border border-border bg-transparent px-2 py-2 text-base outline-none focus:border-foreground   bg-card"
                   >
                     <option value="part">Part</option>
                     <option value="service_fee">Jasa</option>
@@ -387,7 +386,7 @@ function ServiceRowActions({
                       })
                     }
                     aria-label="Hapus item"
-                    className="rounded-lg border border-black/10 px-2 text-zinc-500 hover:bg-black/5 dark:border-white/10 dark:hover:bg-white/5"
+                    className="rounded-lg border border-border px-2 text-muted-foreground hover:bg-muted"
                   >
                     <Trash2 className="size-4" />
                   </button>
@@ -396,7 +395,7 @@ function ServiceRowActions({
             ))}
           </div>
 
-          <label className="grid gap-1 text-sm">
+          <label className="grid gap-1 text-base">
             Ganti foto nota (opsional, maks 5 MB)
             <input
               name="receiptFile"
@@ -405,16 +404,16 @@ function ServiceRowActions({
               onChange={(event) =>
                 setReceiptFile(event.target.files?.[0] ?? null)
               }
-              className="w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-black/5 file:px-3 file:py-2 file:text-sm dark:file:bg-white/10"
+              className="w-full text-base file:mr-3 file:rounded-lg file:border-0 file:bg-muted file:px-3 file:py-2 file:text-base file:bg-muted"
             />
             {log.receipt_image_url && !receiptFile ? (
-              <span className="text-xs text-zinc-500">
+              <span className="text-xs text-muted-foreground">
                 Nota lama tetap dipakai jika tidak diganti.
               </span>
             ) : null}
           </label>
 
-          <label className="grid gap-1 text-sm">
+          <label className="grid gap-1 text-base">
             Catatan (opsional)
             <textarea
               name="notes"
@@ -425,11 +424,11 @@ function ServiceRowActions({
             />
           </label>
 
-          {error ? <p className="text-sm text-red-600">{error}</p> : null}
+          {error ? <p className="text-base text-overdue">{error}</p> : null}
           </div>
 
           <div className={footerClass}>
-            <span className="text-sm text-zinc-500">
+            <span className="text-base text-muted-foreground">
               Total{' '}
               <span className="ml-1 text-lg font-semibold text-foreground">
                 {formatRupiah(total)}
@@ -439,7 +438,7 @@ function ServiceRowActions({
               <button
                 type="button"
                 onClick={() => dialogRef.current?.close()}
-                className="rounded-lg px-4 py-2 text-sm hover:bg-black/5 dark:hover:bg-white/5"
+                className="rounded-lg px-4 py-2 text-base hover:bg-muted"
               >
                 Batal
               </button>

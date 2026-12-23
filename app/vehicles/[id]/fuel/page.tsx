@@ -9,6 +9,7 @@ import { FuelPanel } from '@/components/fuel/fuel-panel'
 import { LogFuelButton } from '@/components/fuel/fuel-log-dialog'
 import { VehicleHeader } from '@/components/vehicles/vehicle-header'
 import { VehicleTabs } from '@/components/vehicles/vehicle-tabs'
+import { BottomNav } from '@/components/layout/bottom-nav'
 
 export default async function VehicleFuelPage({
   params,
@@ -23,10 +24,10 @@ export default async function VehicleFuelPage({
   if (!vehicle) notFound()
 
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">
+    <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-6 pb-28">
       <Link
         href="/"
-        className="mb-4 inline-flex items-center gap-1 text-sm text-zinc-500 hover:text-black dark:hover:text-white"
+        className="mb-4 inline-flex items-center gap-1 text-base text-muted-foreground hover:text-foreground dark:hover:text-white"
       >
         <ArrowLeft className="size-4" />
         Kembali
@@ -39,6 +40,7 @@ export default async function VehicleFuelPage({
       <VehicleTabs vehicleId={vehicle.id} active="fuel" />
 
       <FuelPanel vehicleId={vehicle.id} logs={logs} />
+      <BottomNav vehicleId={vehicle.id} />
     </main>
   )
 }

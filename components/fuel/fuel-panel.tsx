@@ -18,13 +18,13 @@ function MetricCard({
   hint?: string
 }) {
   return (
-    <div className="rounded-xl border border-black/10 bg-white p-4 dark:border-white/10 dark:bg-zinc-900">
-      <div className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-zinc-500">
+    <div className="rounded-xl border border-border  p-4  bg-card">
+      <div className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
         <Icon className="size-3.5" />
         {label}
       </div>
       <p className="mt-2 text-xl font-bold">{value}</p>
-      {hint ? <p className="mt-0.5 text-xs text-zinc-500">{hint}</p> : null}
+      {hint ? <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p> : null}
     </div>
   )
 }
@@ -43,10 +43,10 @@ export function FuelPanel({
 
   if (logs.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-black/15 py-12 text-center dark:border-white/15">
-        <Fuel className="size-9 text-zinc-400" />
+      <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border py-12 text-center ">
+        <Fuel className="size-9 text-muted-foreground" />
         <p className="font-medium">Belum ada catatan BBM</p>
-        <p className="text-sm text-zinc-500">
+        <p className="text-base text-muted-foreground">
           Catat isi BBM untuk memantau konsumsi dan biaya per km.
         </p>
       </div>
@@ -91,7 +91,7 @@ export function FuelPanel({
       </section>
 
       <section>
-        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-zinc-500">
+        <h2 className="mb-3 text-base font-semibold uppercase tracking-wide text-muted-foreground">
           Riwayat Isi BBM
         </h2>
         <ul className="grid gap-2">
@@ -102,7 +102,7 @@ export function FuelPanel({
             return (
               <li
                 key={log.id}
-                className="rounded-xl border border-black/10 bg-white p-4 dark:border-white/10 dark:bg-zinc-900"
+                className="rounded-xl border border-border  p-4  bg-card"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -112,16 +112,16 @@ export function FuelPanel({
                         month: 'short',
                         year: 'numeric',
                       })}
-                      <Badge className="rounded bg-black/5 px-1.5 text-[10px] font-medium tracking-wide text-zinc-500 uppercase dark:bg-white/10">
+                      <Badge className="rounded bg-muted px-1.5 text-[10px] font-medium tracking-wide text-muted-foreground uppercase bg-muted">
                         {log.fuel_type ?? 'BBM'}
                       </Badge>
                       {!log.is_full_tank ? (
-                        <Badge className="bg-amber-500/15 text-amber-600 dark:text-amber-400">
+                        <Badge className="bg-amber-500/15 text-due text-due">
                           Sebagian
                         </Badge>
                       ) : null}
                     </p>
-                    <p className="mt-0.5 text-xs text-zinc-500">
+                    <p className="mt-0.5 text-xs text-muted-foreground">
                       {formatKm(log.odometer)} · {log.liters} L ·{' '}
                       {formatRupiah(log.price_per_liter)}/L
                     </p>
@@ -129,7 +129,7 @@ export function FuelPanel({
                   <div className="shrink-0 text-right">
                     <p className="font-semibold">{formatRupiah(log.total_cost)}</p>
                     {segment ? (
-                      <p className="text-xs text-zinc-500">
+                      <p className="text-xs text-muted-foreground">
                         {segment.kmPerLiter} km/L
                       </p>
                     ) : null}
@@ -137,7 +137,7 @@ export function FuelPanel({
                   <FuelRowActions vehicleId={vehicleId} log={log} />
                 </div>
                 {log.notes ? (
-                  <p className="mt-2 rounded-lg bg-black/[.03] p-2 text-xs text-zinc-600 dark:bg-white/5 dark:text-zinc-300">
+                  <p className="mt-2 rounded-lg bg-muted p-2 text-xs text-muted-foreground bg-muted ">
                     {log.notes}
                   </p>
                 ) : null}

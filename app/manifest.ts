@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: 'Personal vehicle maintenance and health logbook',
     start_url: '/',
     display: 'standalone',
-    background_color: '#09090b',
-    theme_color: '#09090b',
+    background_color: '#0B0C0F',
+    theme_color: '#0B0C0F',
     orientation: 'portrait',
     icons: [
       {

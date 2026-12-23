@@ -4,52 +4,35 @@ import { Loader2 } from 'lucide-react'
 import { useActionState } from 'react'
 
 import { login, type LoginState } from '@/actions/auth'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 
 const initial: LoginState = { error: null }
-
-const fieldClass =
-  'w-full rounded-lg border border-black/15 bg-transparent px-3 py-2 text-base outline-none focus:border-black dark:border-white/15 dark:focus:border-white'
 
 export function LoginForm() {
   const [state, action, pending] = useActionState(login, initial)
 
   return (
     <form action={action} className="mt-6 grid gap-4">
-      <label className="grid gap-1 text-sm">
+      <label className="grid gap-1 text-base">
         Email
-        <input
-          name="email"
-          type="email"
-          required
-          autoComplete="email"
-          className={fieldClass}
-        />
+        <Input name="email" type="email" required autoComplete="email" />
       </label>
-      <label className="grid gap-1 text-sm">
+      <label className="grid gap-1 text-base">
         Kata sandi
-        <input
-          name="password"
-          type="password"
-          required
-          autoComplete="current-password"
-          className={fieldClass}
-        />
+        <Input name="password" type="password" required autoComplete="current-password" />
       </label>
 
       {state.error ? (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-base text-overdue">
           {state.error}
         </p>
       ) : null}
 
-      <button
-        type="submit"
-        disabled={pending}
-        className="flex items-center justify-center gap-2 rounded-lg bg-black px-4 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-white dark:text-black"
-      >
+      <Button type="submit" disabled={pending}>
         {pending ? <Loader2 className="size-4 animate-spin" /> : null}
         Masuk
-      </button>
+      </Button>
     </form>
   )
 }
