@@ -40,7 +40,7 @@ const fuelLogSchema = z.object({
 })
 
 export async function getFuelLogs(vehicleId: string): Promise<FuelLog[]> {
-  const supabase = createServerClient()
+  const supabase = await createServerClient()
   const { data, error } = await supabase
     .from('fuel_logs')
     .select('*')
@@ -62,7 +62,7 @@ function revalidateFuel(vehicleId: string) {
 // current_odometer is a high-water mark: it only ever moves up, so editing or
 // deleting an old record never silently drags the vehicle's mileage back.
 async function bumpVehicleOdometer(
-  supabase: ReturnType<typeof createServerClient>,
+  supabase: Awaited<ReturnType<typeof createServerClient>>,
   vehicleId: string,
   odometer: number,
 ) {
@@ -94,7 +94,7 @@ export async function createFuelLog(
   const isFullTank = toBool(payload.get('isFullTank'))
   const liters = Math.round((totalCost / pricePerLiter) * 100) / 100
 
-  const supabase = createServerClient()
+  const supabase = await createServerClient()
   const [vehicleResult, latestResult] = await Promise.all([
     supabase
       .from('vehicles')
@@ -160,7 +160,7 @@ export async function updateFuelLog(
   const isFullTank = toBool(payload.get('isFullTank'))
   const liters = Math.round((totalCost / pricePerLiter) * 100) / 100
 
-  const supabase = createServerClient()
+  const supabase = await createServerClient()
   const { data, error } = await supabase
     .from('fuel_logs')
     .update({
@@ -192,7 +192,7 @@ export async function deleteFuelLog(
 ): Promise<ActionResult> {
   if (!logId || !vehicleId) return { ok: false, error: 'Data BBM tidak valid' }
 
-  const supabase = createServerClient()
+  const supabase = await createServerClient()
   const { error } = await supabase
     .from('fuel_logs')
     .delete()

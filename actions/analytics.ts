@@ -8,7 +8,7 @@ export async function getVehicleExpenseSummary(
   vehicleId: string,
   months = 6,
 ): Promise<ExpenseSummary | null> {
-  const supabase = createServerClient()
+  const supabase = await createServerClient()
   const [vehicleResult, logsResult] = await Promise.all([
     supabase
       .from('vehicles')

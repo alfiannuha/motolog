@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server'
 
 import { getVehicleAnalyticsReport } from '@/actions/analytics-report'
 import { renderAnalyticsReportPdf } from '@/components/analytics/analytics-report-document'
+import { getAuthUser } from '@/lib/supabase/auth'
 
 export const runtime = 'nodejs'
 
@@ -9,6 +10,10 @@ export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  if (!(await getAuthUser())) {
+    return Response.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+
   const { id } = await params
 
   const report = await getVehicleAnalyticsReport(id)

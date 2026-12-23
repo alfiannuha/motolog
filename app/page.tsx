@@ -1,6 +1,7 @@
 import { Bike, CheckCircle2 } from 'lucide-react'
 import { connection } from 'next/server'
 
+import { logout } from '@/actions/auth'
 import { getVehicles } from '@/actions/vehicles'
 import { EmergencyFab } from '@/components/emergency/emergency-fab'
 import { NotificationToggle } from '@/components/pwa/notification-toggle'
@@ -25,6 +26,16 @@ export default async function DashboardPage({
         <div className="flex items-center gap-2">
           <NotificationToggle />
           <NewVehicleDialog />
+          <form action={logout}>
+            <button
+              type="submit"
+              aria-label="Keluar"
+              title="Keluar"
+              className="rounded-lg border border-black/10 px-3 py-2 text-xs font-medium hover:bg-black/5 dark:border-white/10 dark:hover:bg-white/5"
+            >
+              Keluar
+            </button>
+          </form>
         </div>
       </header>
 

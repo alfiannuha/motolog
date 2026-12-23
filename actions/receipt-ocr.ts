@@ -2,6 +2,8 @@
 
 import { z } from 'zod'
 
+import { requireUser } from '@/lib/supabase/auth'
+
 const MODEL = process.env.GEMINI_MODEL ?? 'gemini-2.5-flash'
 const MAX_RECEIPT_BYTES = 5 * 1024 * 1024
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp']
@@ -86,6 +88,7 @@ type GeminiResponse = {
 export async function scanReceipt(
   formData: FormData,
 ): Promise<ReceiptScanResult> {
+  await requireUser()
   try {
     const apiKey = process.env.GEMINI_API_KEY
     if (!apiKey) return FAILED

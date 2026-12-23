@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 
+import { RECEIPT_BUCKET, receiptPath } from '@/lib/receipt-storage'
 import { createServerClient } from '@/lib/supabase/server'
 import { getStandardRules } from '@/lib/standard-rules'
 import { parseAmount } from '@/lib/utils'
@@ -12,8 +13,6 @@ import type { Database } from '@/types/database'
 
 type MaintenanceRuleInsert =
   Database['public']['Tables']['maintenance_rules']['Insert']
-
-const RECEIPT_BUCKET = 'receipts'
 
 const createVehicleSchema = z.object({
   name: z.string().trim().min(1, 'Nama kendaraan wajib diisi').max(100),
@@ -60,7 +59,7 @@ function standardRules(vehicle: Vehicle): MaintenanceRuleInsert[] {
 }
 
 export async function getVehicles(): Promise<VehicleWithLastLog[]> {
-  const supabase = createServerClient()
+  const supabase = await createServerClient()
   const { data, error } = await supabase
     .from('vehicles')
     .select('*, maintenance_logs(service_date, total_cost)')
@@ -85,7 +84,7 @@ export async function getVehicles(): Promise<VehicleWithLastLog[]> {
 }
 
 export async function getVehicle(vehicleId: string): Promise<Vehicle | null> {
-  const supabase = createServerClient()
+  const supabase = await createServerClient()
   const { data, error } = await supabase
     .from('vehicles')
     .select('*')
@@ -104,7 +103,7 @@ export async function createVehicle(
     return { ok: false, error: parsed.error.issues[0].message }
   }
 
-  const supabase = createServerClient()
+  const supabase = await createServerClient()
   const { data: vehicle, error } = await supabase
     .from('vehicles')
     .insert(parsed.data)
@@ -135,7 +134,7 @@ export async function updateOdometer(
     return { ok: false, error: 'Odometer harus bilangan bulat positif' }
   }
 
-  const supabase = createServerClient()
+  const supabase = await createServerClient()
   const { data: vehicle, error: fetchError } = await supabase
     .from('vehicles')
     .select('current_odometer')
@@ -198,7 +197,7 @@ export async function updateVehicleLegal(
   const parsed = legalSchema.safeParse(Object.fromEntries(payload))
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message }
 
-  const supabase = createServerClient()
+  const supabase = await createServerClient()
   const { data, error } = await supabase
     .from('vehicles')
     .update({
@@ -223,7 +222,7 @@ export async function deleteVehicle(
 ): Promise<ActionResult<undefined>> {
   if (!vehicleId) return { ok: false, error: 'ID kendaraan tidak valid' }
 
-  const supabase = createServerClient()
+  const supabase = await createServerClient()
 
   const { data: vehicle, error: fetchError } = await supabase
     .from('vehicles')
@@ -243,7 +242,7 @@ export async function deleteVehicle(
 
   const logIds = (logs ?? []).map((log) => log.id)
   const filePaths = (logs ?? [])
-    .map((log) => log.receipt_image_url?.split(`/${RECEIPT_BUCKET}/`)[1])
+    .map((log) => receiptPath(log.receipt_image_url))
     .filter((path): path is string => Boolean(path))
 
   // maintenance_log_items hang off maintenance_logs; clear them first so this

@@ -1,7 +1,7 @@
 import { getVehicleDetailWithRules } from '@/actions/maintenance'
 import { getVehicles } from '@/actions/vehicles'
 import { getWebPush } from '@/lib/push'
-import { createServerClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/server'
 import type { PartStatus, Vehicle } from '@/types'
 
 type Alert = { vehicle: Vehicle; part: PartStatus }
@@ -43,7 +43,7 @@ export async function sendMaintenanceAlerts(): Promise<{
 
   if (alerts.length === 0) return { ok: true, alerts: 0, sent: 0, removed: 0 }
 
-  const supabase = createServerClient()
+  const supabase = createServiceClient()
   const { data: subscriptions } = await supabase
     .from('push_subscriptions')
     .select('endpoint, p256dh, auth')

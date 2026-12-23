@@ -26,7 +26,7 @@ export async function getComplaints(
   vehicleId: string,
   includeResolved = false,
 ): Promise<VehicleComplaint[]> {
-  const supabase = createServerClient()
+  const supabase = await createServerClient()
   let query = supabase
     .from('vehicle_complaints')
     .select('*')
@@ -54,7 +54,7 @@ export async function createComplaint(
   const parsed = complaintSchema.safeParse(Object.fromEntries(payload))
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message }
 
-  const supabase = createServerClient()
+  const supabase = await createServerClient()
   const { data, error } = await supabase
     .from('vehicle_complaints')
     .insert({
@@ -82,7 +82,7 @@ export async function setComplaintResolved(
     return { ok: false, error: 'Data keluhan tidak valid' }
   }
 
-  const supabase = createServerClient()
+  const supabase = await createServerClient()
   const { data, error } = await supabase
     .from('vehicle_complaints')
     .update({
@@ -109,7 +109,7 @@ export async function deleteComplaint(
     return { ok: false, error: 'Data keluhan tidak valid' }
   }
 
-  const supabase = createServerClient()
+  const supabase = await createServerClient()
   const { error } = await supabase
     .from('vehicle_complaints')
     .delete()

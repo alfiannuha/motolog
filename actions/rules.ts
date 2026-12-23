@@ -45,7 +45,7 @@ export async function createRule(
   const parsed = ruleSchema.safeParse(Object.fromEntries(payload))
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message }
 
-  const supabase = createServerClient()
+  const supabase = await createServerClient()
   const { data: vehicle, error: vehicleError } = await supabase
     .from('vehicles')
     .select('current_odometer')
@@ -84,7 +84,7 @@ export async function updateRule(
   const parsed = ruleSchema.safeParse(Object.fromEntries(payload))
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message }
 
-  const supabase = createServerClient()
+  const supabase = await createServerClient()
   const { data, error } = await supabase
     .from('maintenance_rules')
     .update({
@@ -109,7 +109,7 @@ export async function deleteRule(
 ): Promise<ActionResult> {
   if (!ruleId || !vehicleId) return { ok: false, error: 'Data aturan tidak valid' }
 
-  const supabase = createServerClient()
+  const supabase = await createServerClient()
   const { error } = await supabase
     .from('maintenance_rules')
     .delete()

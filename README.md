@@ -56,10 +56,12 @@ npm install
 | 6 | `add_specs_and_workshops.sql` | Tabel `vehicle_specs` & `trusted_workshops` |
 | 7 | `add_vehicle_complaints.sql` | Tabel `vehicle_complaints` |
 | 8 | `add_emergency_and_battery.sql` | Tabel `tire_logs` & `battery_logs` |
+| 9 | `add_auth_lockdown.sql` | Kunci RLS tabel publik & bucket `receipts` jadi privat |
 
 > ⚠️ Skema utama (langkah 1) belum ada sebagai file migrasi di repo ini. Jika memulai dari database kosong, buat dulu tabel dasarnya, atau ekspor skema dari database yang sudah berjalan lewat `supabase db dump`.
 
-* Buat sebuah Storage Bucket bernama `receipts` di Supabase Storage dan setel hak aksesnya menjadi **Public**.
+* Buat sebuah Storage Bucket bernama `receipts` di Supabase Storage (privet; migration `add_auth_lockdown.sql` menguncinya dan aplikasi memakai signed URL).
+* Aktifkan Supabase Auth (email + password), buat satu akun pengguna, dan matikan pendaftaran publik (`Allow new users to sign up`). Isi `AUTH_ALLOWED_EMAIL` dengan email akun tersebut.
 
 
 4. **Generate VAPID Keys (Untuk Web Push Notification):**
@@ -91,6 +93,12 @@ Sesuaikan nilai variabel di dalam file `.env.local`:
 NEXT_PUBLIC_SUPABASE_URL=[https://your-project-ref.supabase.co](https://your-project-ref.supabase.co)
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
 SUPABASE_SERVICE_ROLE_KEY=your-supabase-service-role-key
+
+# ==============================================================================
+# SINGLE-USER AUTH (Supabase Auth)
+# Email satu-satunya akun yang boleh masuk (pisahkan koma jika lebih dari satu)
+# ==============================================================================
+AUTH_ALLOWED_EMAIL=email-anda@example.com
 
 # ==============================================================================
 # WEB PUSH NOTIFICATIONS (VAPID)

@@ -48,6 +48,9 @@ Aplikasi ini bertujuan menjadi logbook digital personal yang ringan, cepat diaks
 | **F-05** | Maintenance Health Status | Dasbor indikator status part (Misal: Oli Mesin sisa 400 km atau 14 hari lagi). Warna indikator: Hijau (Aman), Kuning (Segera), Merah (Overdue). | P0 (Must Have) |
 | **F-06** | Expense Analytics Summary | Ringkasan total biaya servis per bulan dan grafik tren pengeluaran. | P1 (High) |
 
+### Fitur Pendukung (dipertahankan)
+- **Tombol SOS Darurat:** Tombol mengambang untuk akses cepat ke nomor darurat (Polisi 110, Darurat Nasional 112, Ambulans 118, derek jalan tol), tautan Maps ke layanan terdekat (SPBU, tambal ban, bengkel, toko aki), dan panduan singkat mogok di jalan. Tidak menutupi tombol lain dan otomatis tersembunyi saat dialog terbuka.
+
 ### Post-MVP (Phase 2)
 - **F-07:** Web Push Notification / Telegram Bot Reminder untuk jadwal servis jatuh tempo.
 - **F-08:** Fuel Log & Consumption Tracker (Kalkulasi konsumsi km/liter).

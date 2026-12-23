@@ -49,7 +49,7 @@ const batteryLogSchema = z.object({
 })
 
 export async function getTireLogs(vehicleId: string): Promise<TireLog[]> {
-  const supabase = createServerClient()
+  const supabase = await createServerClient()
   const { data, error } = await supabase
     .from('tire_logs')
     .select('*')
@@ -61,7 +61,7 @@ export async function getTireLogs(vehicleId: string): Promise<TireLog[]> {
 }
 
 export async function getBatteryLogs(vehicleId: string): Promise<BatteryLog[]> {
-  const supabase = createServerClient()
+  const supabase = await createServerClient()
   const { data, error } = await supabase
     .from('battery_logs')
     .select('*')
@@ -88,7 +88,7 @@ export async function createTireLog(
 
   const { logDate, frontPsi, rearPsi, treadCondition, notes } = parsed.data
 
-  const supabase = createServerClient()
+  const supabase = await createServerClient()
   const { data, error } = await supabase
     .from('tire_logs')
     .insert({
@@ -119,7 +119,7 @@ export async function createBatteryLog(
 
   const { checkDate, voltage, condition, notes } = parsed.data
 
-  const supabase = createServerClient()
+  const supabase = await createServerClient()
   const { data, error } = await supabase
     .from('battery_logs')
     .insert({

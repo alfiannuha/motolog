@@ -1,11 +1,13 @@
 'use server'
 
 import { getFuelPrices, type FuelPriceResult } from '@/lib/fuel-price'
+import { requireUser } from '@/lib/supabase/auth'
 
 export async function fetchFuelPrices(
   latitude: number,
   longitude: number,
 ): Promise<FuelPriceResult> {
+  await requireUser()
   if (
     !Number.isFinite(latitude) ||
     !Number.isFinite(longitude) ||

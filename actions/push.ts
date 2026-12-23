@@ -22,7 +22,7 @@ export async function savePushSubscription(
     return { ok: false, error: 'Langganan notifikasi tidak valid' }
   }
 
-  const supabase = createServerClient()
+  const supabase = await createServerClient()
   const { error } = await supabase.from('push_subscriptions').upsert(
     {
       endpoint: parsed.data.endpoint,
@@ -42,7 +42,7 @@ export async function removePushSubscription(
 ): Promise<ActionResult> {
   if (!endpoint) return { ok: false, error: 'Endpoint tidak valid' }
 
-  const supabase = createServerClient()
+  const supabase = await createServerClient()
   const { error } = await supabase
     .from('push_subscriptions')
     .delete()

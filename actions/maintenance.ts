@@ -4,6 +4,11 @@ import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
 import { calculatePartStatus, sortByUrgency } from '@/lib/maintenance-health'
+import {
+  RECEIPT_BUCKET,
+  receiptPath,
+  signReceiptUrl,
+} from '@/lib/receipt-storage'
 import { createServerClient } from '@/lib/supabase/server'
 import { parseAmount } from '@/lib/utils'
 import type {
@@ -13,7 +18,6 @@ import type {
   VehicleDetail,
 } from '@/types'
 
-const RECEIPT_BUCKET = 'receipts'
 const MAX_RECEIPT_BYTES = 5 * 1024 * 1024
 const ALLOWED_RECEIPT_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 
@@ -64,7 +68,7 @@ function parseItems(raw: unknown): unknown {
 export async function getVehicleDetailWithRules(
   vehicleId: string,
 ): Promise<VehicleDetail | null> {
-  const supabase = createServerClient()
+  const supabase = await createServerClient()
   const [vehicleResult, rulesResult] = await Promise.all([
     supabase.from('vehicles').select('*').eq('id', vehicleId).maybeSingle(),
     supabase.from('maintenance_rules').select('*').eq('vehicle_id', vehicleId),
@@ -97,7 +101,7 @@ export async function getVehicleDetailWithRules(
 export async function getMaintenanceHistory(
   vehicleId: string,
 ): Promise<MaintenanceLogWithItems[]> {
-  const supabase = createServerClient()
+  const supabase = await createServerClient()
   const { data, error } = await supabase
     .from('maintenance_logs')
     .select('*, maintenance_log_items(*)')
@@ -106,13 +110,20 @@ export async function getMaintenanceHistory(
     .order('created_at', { ascending: false })
 
   if (error) throw new Error(error.message)
-  return data as MaintenanceLogWithItems[]
+
+  const logs = data as MaintenanceLogWithItems[]
+  return Promise.all(
+    logs.map(async (log) => ({
+      ...log,
+      receipt_image_url: await signReceiptUrl(supabase, log.receipt_image_url),
+    })),
+  )
 }
 
 async function uploadReceipt(
   vehicleId: string,
   file: File,
-): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
+): Promise<{ ok: true; path: string } | { ok: false; error: string }> {
   if (!ALLOWED_RECEIPT_TYPES.includes(file.type)) {
     return { ok: false, error: 'Format nota harus JPEG, PNG, atau WebP' }
   }
@@ -120,7 +131,7 @@ async function uploadReceipt(
     return { ok: false, error: 'Ukuran nota maksimal 5 MB' }
   }
 
-  const supabase = createServerClient()
+  const supabase = await createServerClient()
   const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
   const path = `${vehicleId}/${crypto.randomUUID()}-${safeName}`
 
@@ -130,12 +141,7 @@ async function uploadReceipt(
 
   if (error) return { ok: false, error: `Gagal upload nota: ${error.message}` }
 
-  const { data } = supabase.storage.from(RECEIPT_BUCKET).getPublicUrl(path)
-  return { ok: true, url: data.publicUrl }
-}
-
-function receiptPath(url: string | null): string | null {
-  return url?.split(`/${RECEIPT_BUCKET}/`)[1] ?? null
+  return { ok: true, path }
 }
 
 function revalidateMaintenance(vehicleId: string) {
@@ -147,7 +153,7 @@ function revalidateMaintenance(vehicleId: string) {
 // current_odometer is a high-water mark: it only ever moves up, so editing or
 // deleting an old log never silently drags the vehicle's mileage back.
 async function bumpVehicleOdometer(
-  supabase: ReturnType<typeof createServerClient>,
+  supabase: Awaited<ReturnType<typeof createServerClient>>,
   vehicleId: string,
   odometer: number,
 ) {
@@ -168,7 +174,7 @@ async function bumpVehicleOdometer(
 // Rule "last service" pointers are derived state: after any log change, replay
 // the newest log per linked rule so they never point at a deleted/edited entry.
 async function syncRuleLastService(
-  supabase: ReturnType<typeof createServerClient>,
+  supabase: Awaited<ReturnType<typeof createServerClient>>,
   vehicleId: string,
   ruleIds: string[],
 ) {
@@ -234,13 +240,13 @@ export async function createMaintenanceLog(
 
   const { serviceDate, odometer, workshopName, totalCost, notes, items } =
     parsed.data
-  const supabase = createServerClient()
+  const supabase = await createServerClient()
 
   let receiptUrl: string | null = null
   if (receiptFile) {
     const upload = await uploadReceipt(vehicleId, receiptFile)
     if (!upload.ok) return upload
-    receiptUrl = upload.url
+    receiptUrl = upload.path
   }
 
   const { data: log, error: logError } = await supabase
@@ -312,7 +318,7 @@ export async function updateMaintenanceLog(
   }
 
   const { serviceDate, odometer, workshopName, totalCost, notes, items } = parsed.data
-  const supabase = createServerClient()
+  const supabase = await createServerClient()
 
   const { data: existing, error: fetchError } = await supabase
     .from('maintenance_logs')
@@ -333,7 +339,7 @@ export async function updateMaintenanceLog(
   if (receiptFile) {
     const upload = await uploadReceipt(vehicleId, receiptFile)
     if (!upload.ok) return upload
-    receiptUrl = upload.url
+    receiptUrl = upload.path
   }
 
   const { data: log, error: updateError } = await supabase
@@ -397,7 +403,7 @@ export async function deleteMaintenanceLog(
 ): Promise<ActionResult> {
   if (!logId || !vehicleId) return { ok: false, error: 'Data servis tidak valid' }
 
-  const supabase = createServerClient()
+  const supabase = await createServerClient()
   const { data: existing, error: fetchError } = await supabase
     .from('maintenance_logs')
     .select('receipt_image_url')

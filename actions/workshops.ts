@@ -24,7 +24,7 @@ const workshopSchema = z.object({
 export async function getTrustedWorkshops(
   vehicleId: string,
 ): Promise<TrustedWorkshop[]> {
-  const supabase = createServerClient()
+  const supabase = await createServerClient()
   const { data, error } = await supabase
     .from('trusted_workshops')
     .select('*')
@@ -57,7 +57,7 @@ export async function createWorkshop(
   const parsed = workshopSchema.safeParse(Object.fromEntries(payload))
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message }
 
-  const supabase = createServerClient()
+  const supabase = await createServerClient()
   const { data, error } = await supabase
     .from('trusted_workshops')
     .insert(toRow(vehicleId, parsed.data))
@@ -82,7 +82,7 @@ export async function updateWorkshop(
   const parsed = workshopSchema.safeParse(Object.fromEntries(payload))
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message }
 
-  const supabase = createServerClient()
+  const supabase = await createServerClient()
   const { data, error } = await supabase
     .from('trusted_workshops')
     .update(toRow(vehicleId, parsed.data))
@@ -105,7 +105,7 @@ export async function deleteWorkshop(
     return { ok: false, error: 'Data bengkel tidak valid' }
   }
 
-  const supabase = createServerClient()
+  const supabase = await createServerClient()
   const { error } = await supabase
     .from('trusted_workshops')
     .delete()

@@ -26,7 +26,7 @@ const specSchema = z.object({
 export async function getVehicleSpec(
   vehicleId: string,
 ): Promise<VehicleSpec | null> {
-  const supabase = createServerClient()
+  const supabase = await createServerClient()
   const { data, error } = await supabase
     .from('vehicle_specs')
     .select('*')
@@ -46,7 +46,7 @@ export async function upsertVehicleSpec(
   const parsed = specSchema.safeParse(Object.fromEntries(payload))
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message }
 
-  const supabase = createServerClient()
+  const supabase = await createServerClient()
   const { data, error } = await supabase
     .from('vehicle_specs')
     .upsert(
