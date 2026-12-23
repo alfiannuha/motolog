@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation'
 import { z } from 'zod'
 
 import { RECEIPT_BUCKET, receiptPath } from '@/lib/receipt-storage'
+import { isOdometerSpike, validateOdometerCorrection } from '@/lib/odometer'
 import { createServerClient } from '@/lib/supabase/server'
 import { getStandardRules } from '@/lib/standard-rules'
 import { parseAmount } from '@/lib/utils'
@@ -125,9 +126,25 @@ export async function createVehicle(
   return { ok: true, data: vehicle }
 }
 
+function revalidateVehicle(vehicleId: string) {
+  for (const path of [
+    '/',
+    `/vehicles/${vehicleId}`,
+    `/vehicles/${vehicleId}/history`,
+    `/vehicles/${vehicleId}/prep`,
+    `/vehicles/${vehicleId}/fuel`,
+    `/vehicles/${vehicleId}/analytics`,
+    `/vehicles/${vehicleId}/specs`,
+    `/vehicles/${vehicleId}/settings`,
+  ]) {
+    revalidatePath(path)
+  }
+}
+
 export async function updateOdometer(
   vehicleId: string,
   newOdometer: number,
+  confirmSpike = false,
 ): Promise<ActionResult<Vehicle>> {
   if (!vehicleId) return { ok: false, error: 'ID kendaraan tidak valid' }
   if (!Number.isInteger(newOdometer) || newOdometer < 0) {
@@ -137,7 +154,7 @@ export async function updateOdometer(
   const supabase = await createServerClient()
   const { data: vehicle, error: fetchError } = await supabase
     .from('vehicles')
-    .select('current_odometer')
+    .select('current_odometer, updated_at')
     .eq('id', vehicleId)
     .single()
 
@@ -152,6 +169,50 @@ export async function updateOdometer(
     }
   }
 
+  if (!confirmSpike) {
+    const [logs, fuelLogs] = await Promise.all([
+      supabase
+        .from('maintenance_logs')
+        .select('service_date')
+        .eq('vehicle_id', vehicleId)
+        .order('service_date', { ascending: false })
+        .limit(1),
+      supabase
+        .from('fuel_logs')
+        .select('log_date')
+        .eq('vehicle_id', vehicleId)
+        .order('log_date', { ascending: false })
+        .limit(1),
+    ])
+    const today = new Date().toISOString().slice(0, 10)
+    const latestDate = [
+      vehicle.updated_at?.slice(0, 10),
+      logs.data?.[0]?.service_date,
+      fuelLogs.data?.[0]?.log_date,
+    ]
+      .filter((value): value is string => Boolean(value))
+      .sort()
+      .at(-1)
+    const days = latestDate
+      ? Math.max(
+          1,
+          Math.round(
+            (Date.parse(`${today}T00:00:00Z`) -
+              Date.parse(`${latestDate}T00:00:00Z`)) /
+              86_400_000,
+          ),
+        )
+      : 1
+    const delta = newOdometer - vehicle.current_odometer
+    if (isOdometerSpike(delta, days)) {
+      return {
+        ok: false,
+        error: `Kenaikan ${delta.toLocaleString('id-ID')} km dalam ${days} hari melebihi 1.000 km/hari. Konfirmasi untuk tetap menyimpan.`,
+        requiresConfirmation: true,
+      }
+    }
+  }
+
   const { data, error } = await supabase
     .from('vehicles')
     .update({ current_odometer: newOdometer, updated_at: new Date().toISOString() })
@@ -161,7 +222,36 @@ export async function updateOdometer(
 
   if (error) return { ok: false, error: error.message }
 
-  revalidatePath('/')
+  revalidateVehicle(vehicleId)
+  return { ok: true, data }
+}
+
+export async function correctVehicleOdometer(
+  vehicleId: string,
+  correctedOdometer: number,
+  reason: string,
+): Promise<ActionResult<Vehicle>> {
+  if (!vehicleId) return { ok: false, error: 'ID kendaraan tidak valid' }
+
+  const check = validateOdometerCorrection({ correctedOdometer, reason })
+  if (!check.ok) return check
+
+  const supabase = await createServerClient()
+  const { data, error } = await supabase
+    .from('vehicles')
+    .update({
+      current_odometer: check.correctedOdometer,
+      odometer_correction_reason: check.reason,
+      odometer_correction_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', vehicleId)
+    .select()
+    .single()
+
+  if (error) return { ok: false, error: error.message }
+
+  revalidateVehicle(vehicleId)
   return { ok: true, data }
 }
 

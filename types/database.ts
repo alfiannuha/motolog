@@ -24,6 +24,8 @@ export interface Database {
           current_odometer: number
           tax_due_date: string | null
           plate_due_date: string | null
+          odometer_correction_reason: string | null
+          odometer_correction_at: string | null
           estimated_daily_km: number | null
           created_at: string
           updated_at: string
@@ -38,6 +40,8 @@ export interface Database {
           current_odometer?: number
           tax_due_date?: string | null
           plate_due_date?: string | null
+          odometer_correction_reason?: string | null
+          odometer_correction_at?: string | null
           estimated_daily_km?: number | null
           created_at?: string
           updated_at?: string
@@ -52,6 +56,8 @@ export interface Database {
           current_odometer?: number
           tax_due_date?: string | null
           plate_due_date?: string | null
+          odometer_correction_reason?: string | null
+          odometer_correction_at?: string | null
           estimated_daily_km?: number | null
           created_at?: string
           updated_at?: string

@@ -27,6 +27,10 @@ function validOdometer(value: number): boolean {
   return Number.isInteger(value) && value >= 0
 }
 
+export function isOdometerSpike(deltaKm: number, days: number): boolean {
+  return deltaKm > Math.max(1, Math.round(days)) * SPIKE_KM_PER_DAY
+}
+
 // Backdated records must fall between the odometer of the reading before and
 // after them. Spikes over 1.000 km/day ask for confirmation instead of failing.
 export function validateOdometerReading(
@@ -77,7 +81,7 @@ export function validateOdometerReading(
   if (prev) {
     const days = Math.max(1, Math.round((day - prev.day) / DAY_MS))
     const delta = reading.odometer - prev.odometer
-    if (delta > days * SPIKE_KM_PER_DAY) {
+    if (isOdometerSpike(delta, days)) {
       return {
         ok: true,
         requiresConfirmation: true,

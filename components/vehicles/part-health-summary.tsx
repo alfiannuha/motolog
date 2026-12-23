@@ -1,5 +1,6 @@
 import { CalendarClock, TrendingDown } from 'lucide-react'
 
+import { LogServiceQuickButton } from '@/components/logs/log-service-sheet'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ProgressBar } from '@/components/ui/progress-bar'
 import { StatusBadge, type StatusKind } from '@/components/ui/status-badge'
@@ -46,10 +47,14 @@ export function PartHealthSummary({
   parts,
   forecasts,
   dailyKm,
+  vehicleId,
+  currentOdometer,
 }: {
   parts: PartStatus[]
   forecasts?: Record<string, PartForecast>
   dailyKm?: number | null
+  vehicleId?: string
+  currentOdometer?: number
 }) {
   if (parts.length === 0) {
     return (
@@ -127,6 +132,18 @@ export function PartHealthSummary({
                   ? ` (${countdownDays(forecast.daysUntilDue)})`
                   : ''}
               </p>
+            ) : null}
+
+            {vehicleId != null && currentOdometer != null ? (
+              <div className="mt-3">
+                <LogServiceQuickButton
+                  vehicleId={vehicleId}
+                  currentOdometer={currentOdometer}
+                  parts={parts}
+                  ruleId={part.ruleId}
+                  className="w-full sm:w-auto"
+                />
+              </div>
             ) : null}
           </div>
         )

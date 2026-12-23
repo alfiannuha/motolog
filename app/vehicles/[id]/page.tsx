@@ -85,6 +85,8 @@ export default async function VehicleDetailPage({
           parts={parts}
           forecasts={forecast?.parts}
           dailyKm={forecast?.dailyKm}
+          vehicleId={vehicle.id}
+          currentOdometer={vehicle.current_odometer}
         />
       </section>
 

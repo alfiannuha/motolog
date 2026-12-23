@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
+import { validateOdometerReading } from '@/lib/odometer'
 import { calculatePartStatus, sortByUrgency } from '@/lib/maintenance-health'
 import {
   RECEIPT_BUCKET,
@@ -146,8 +147,55 @@ async function uploadReceipt(
 
 function revalidateMaintenance(vehicleId: string) {
   revalidatePath(`/vehicles/${vehicleId}`)
+  revalidatePath(`/vehicles/${vehicleId}/history`)
   revalidatePath(`/vehicles/${vehicleId}/analytics`)
   revalidatePath('/')
+}
+
+async function getOdometerReadings(
+  supabase: Awaited<ReturnType<typeof createServerClient>>,
+  vehicleId: string,
+  excludeLogId?: string,
+) {
+  const [logs, fuelLogs] = await Promise.all([
+    supabase
+      .from('maintenance_logs')
+      .select('id, service_date, odometer')
+      .eq('vehicle_id', vehicleId),
+    supabase
+      .from('fuel_logs')
+      .select('log_date, odometer')
+      .eq('vehicle_id', vehicleId),
+  ])
+
+  return [
+    ...(logs.data ?? [])
+      .filter((log) => log.id !== excludeLogId)
+      .map((log) => ({ id: log.id, date: log.service_date, odometer: log.odometer })),
+    ...(fuelLogs.data ?? []).map((log) => ({
+      date: log.log_date,
+      odometer: log.odometer,
+    })),
+  ]
+}
+
+async function checkOdometerReading(
+  supabase: Awaited<ReturnType<typeof createServerClient>>,
+  vehicleId: string,
+  payload: FormData,
+  reading: { id?: string; date: string; odometer: number },
+): Promise<{ ok: true } | { ok: false; error: string; requiresConfirmation?: boolean }> {
+  const readings = await getOdometerReadings(supabase, vehicleId, reading.id)
+  const check = validateOdometerReading(reading, readings)
+  if (!check.ok) return check
+  if (check.requiresConfirmation && payload.get('confirmSpike') !== 'true') {
+    return {
+      ok: false,
+      error: check.message,
+      requiresConfirmation: true,
+    }
+  }
+  return { ok: true }
 }
 
 // current_odometer is a high-water mark: it only ever moves up, so editing or
@@ -242,6 +290,12 @@ export async function createMaintenanceLog(
     parsed.data
   const supabase = await createServerClient()
 
+  const odometerCheck = await checkOdometerReading(supabase, vehicleId, payload, {
+    date: serviceDate,
+    odometer,
+  })
+  if (!odometerCheck.ok) return odometerCheck
+
   let receiptUrl: string | null = null
   if (receiptFile) {
     const upload = await uploadReceipt(vehicleId, receiptFile)
@@ -329,6 +383,13 @@ export async function updateMaintenanceLog(
 
   if (fetchError) return { ok: false, error: fetchError.message }
   if (!existing) return { ok: false, error: 'Catatan servis tidak ditemukan' }
+
+  const odometerCheck = await checkOdometerReading(supabase, vehicleId, payload, {
+    id: logId,
+    date: serviceDate,
+    odometer,
+  })
+  if (!odometerCheck.ok) return odometerCheck
 
   const { data: previousItems } = await supabase
     .from('maintenance_log_items')

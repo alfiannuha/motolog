@@ -90,6 +90,7 @@ body:has(.pwa-install-banner) .emergency-fab {
 }
 
 body:has(dialog[open]) .emergency-fab,
+body:has([role='dialog'][data-state='open']) .emergency-fab,
 body:has([data-slot='dialog-content'][data-state='open']) .emergency-fab,
 body:has([data-slot='alert-dialog-content'][data-state='open']) .emergency-fab {
   display: none;

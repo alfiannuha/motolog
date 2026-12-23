@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
+import { UpdateOdometerTrigger } from '@/components/vehicles/update-odometer-sheet'
 import { formatKm } from '@/lib/utils'
 import { vehicleKind } from '@/lib/vehicle-kind'
 import type { Vehicle } from '@/types'
@@ -10,9 +11,11 @@ import type { Vehicle } from '@/types'
 export function VehicleHeader({
   vehicle,
   children,
+  odometerInteractive = false,
 }: {
   vehicle: Vehicle
   children?: ReactNode
+  odometerInteractive?: boolean
 }) {
   const kind = vehicleKind(vehicle.vehicle_type, vehicle.transmission_type)
   const VehicleIcon = kind.icon
@@ -35,10 +38,21 @@ export function VehicleHeader({
         </div>
       </div>
 
-      <p className="mt-3 flex items-center gap-2 text-[40px] leading-none font-bold tabular-nums">
-        <Gauge className="size-7 shrink-0 text-muted-foreground" aria-hidden="true" />
-        {formatKm(vehicle.current_odometer)}
-      </p>
+      {odometerInteractive ? (
+        <div className="mt-3">
+          <UpdateOdometerTrigger
+            variant="odometer"
+            vehicleId={vehicle.id}
+            vehicleName={vehicle.name}
+            currentOdometer={vehicle.current_odometer}
+          />
+        </div>
+      ) : (
+        <p className="mt-3 flex items-center gap-2 text-[40px] leading-none font-bold tabular-nums">
+          <Gauge className="size-7 shrink-0 text-muted-foreground" aria-hidden="true" />
+          {formatKm(vehicle.current_odometer)}
+        </p>
+      )}
 
       {children ? <div className="mt-4">{children}</div> : null}
     </Card>

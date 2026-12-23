@@ -47,4 +47,4 @@ export type { LegalStatus, PartForecast } from '@/lib/prediction'
 
 export type ActionResult<T = undefined> =
   | { ok: true; data: T }
-  | { ok: false; error: string }
+  | { ok: false; error: string; requiresConfirmation?: boolean }
