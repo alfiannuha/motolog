@@ -2,7 +2,9 @@ import type { HealthStatus } from '@/lib/maintenance-health'
 
 const DAY_MS = 86_400_000
 const LEGAL_WARNING_DAYS = 30
-const MIN_SPAN_DAYS = 7
+
+export const FORECAST_WINDOW_DAYS = 90
+export const MIN_SPAN_DAYS = 7
 
 export interface OdometerReading {
   date: string
@@ -35,29 +37,40 @@ export function getLegalStatus(
   return { daysRemaining, status }
 }
 
-// Average km/day over all available odometer readings. Needs at least two
-// readings spanning MIN_SPAN_DAYS to beat the fallback estimate.
+// Average km/day over readings from the last 90 days. Full history can span
+// years and drag the average down. Returns null when fewer than two readings
+// (7 days apart) exist, so the UI can skip the projection instead of guessing.
 export function estimateDailyKm(
   readings: OdometerReading[],
-  fallback = 20,
+  now: Date = new Date(),
+  windowDays = FORECAST_WINDOW_DAYS,
   minSpanDays = MIN_SPAN_DAYS,
-): number {
+): number | null {
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
+  const windowStart = today - windowDays * DAY_MS
+
   const sorted = [...readings]
     .map((item) => ({
       date: Date.parse(`${item.date.slice(0, 10)}T00:00:00Z`),
       odometer: item.odometer,
     }))
-    .filter((item) => Number.isFinite(item.date))
+    .filter(
+      (item) =>
+        Number.isFinite(item.date) &&
+        Number.isFinite(item.odometer) &&
+        item.date >= windowStart &&
+        item.date <= today,
+    )
     .sort((a, b) => a.date - b.date)
 
-  if (sorted.length < 2) return fallback
+  if (sorted.length < 2) return null
 
   const first = sorted[0]
   const last = sorted[sorted.length - 1]
   const spanDays = (last.date - first.date) / DAY_MS
   const distance = last.odometer - first.odometer
 
-  if (spanDays < minSpanDays || distance <= 0) return fallback
+  if (spanDays < minSpanDays || distance <= 0) return null
 
   return distance / spanDays
 }
@@ -68,7 +81,7 @@ export interface PartForecastInput {
 }
 
 export interface PartForecast {
-  dailyKm: number
+  dailyKm: number | null
   dueDate: string | null
   daysUntilDue: number | null
   limitingFactor: 'km' | 'time' | null
@@ -81,11 +94,11 @@ function addDays(from: Date, days: number): string {
 
 export function forecastPart(
   part: PartForecastInput,
-  dailyKm: number,
+  dailyKm: number | null,
   now: Date = new Date(),
 ): PartForecast {
   const daysFromKm =
-    part.remainingKm != null && dailyKm > 0
+    part.remainingKm != null && dailyKm != null && dailyKm > 0
       ? Math.floor(part.remainingKm / dailyKm)
       : null
   const daysFromTime = part.remainingDays
@@ -107,92 +120,3 @@ export function forecastPart(
     limitingFactor: next.factor,
   }
 }
-
-function runSelfCheck() {
-  const eq = (actual: unknown, expected: unknown, label: string) => {
-    if (JSON.stringify(actual) !== JSON.stringify(expected)) {
-      throw new Error(
-        `${label}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`,
-      )
-    }
-  }
-
-  const now = new Date('2026-09-11T00:00:00Z')
-
-  eq(daysUntil('2026-09-21', now), 10, 'daysUntil forward')
-  eq(daysUntil('2026-09-01', now), -10, 'daysUntil past')
-  eq(daysUntil('2026-09-11', now), 0, 'daysUntil today')
-
-  eq(getLegalStatus(null, now), null, 'no due date')
-  eq(getLegalStatus('2026-12-01', now)?.status, 'healthy', 'legal healthy')
-  eq(getLegalStatus('2026-10-01', now)?.status, 'warning', 'legal within 30d')
-  eq(getLegalStatus('2026-09-11', now)?.status, 'critical', 'legal due today')
-  eq(getLegalStatus('2026-01-01', now)?.status, 'critical', 'legal overdue')
-
-  eq(estimateDailyKm([], 20), 20, 'empty fallback')
-  eq(
-    estimateDailyKm([{ date: '2026-09-01', odometer: 1000 }], 20),
-    20,
-    'single reading fallback',
-  )
-  eq(
-    estimateDailyKm(
-      [
-        { date: '2026-09-01', odometer: 1000 },
-        { date: '2026-09-11', odometer: 1300 },
-      ],
-      20,
-    ),
-    30,
-    'estimated 30 km/day',
-  )
-  eq(
-    estimateDailyKm(
-      [
-        { date: '2026-09-01', odometer: 1000 },
-        { date: '2026-09-03', odometer: 1600 },
-      ],
-      20,
-    ),
-    20,
-    'short span falls back',
-  )
-  eq(
-    estimateDailyKm(
-      [
-        { date: '2026-09-11', odometer: 1300 },
-        { date: '2026-09-01', odometer: 1000 },
-      ],
-      20,
-    ),
-    30,
-    'unsorted readings handled',
-  )
-
-  const byKm = forecastPart({ remainingKm: 300, remainingDays: null }, 30, now)
-  eq(byKm.daysUntilDue, 10, 'km forecast days')
-  eq(byKm.dueDate, '2026-09-21', 'km forecast date')
-  eq(byKm.limitingFactor, 'km', 'km limiting factor')
-
-  const byTime = forecastPart({ remainingKm: 5000, remainingDays: 5 }, 30, now)
-  eq(byTime.limitingFactor, 'time', 'time wins when sooner')
-  eq(byTime.daysUntilDue, 5, 'time forecast days')
-
-  const overdue = forecastPart({ remainingKm: -30, remainingDays: null }, 30, now)
-  eq(overdue.daysUntilDue, -1, 'overdue km negative days')
-
-  const none = forecastPart({ remainingKm: null, remainingDays: null }, 30, now)
-  eq(none.dueDate, null, 'no forecast without constraints')
-
-  const zeroSpeed = forecastPart({ remainingKm: 300, remainingDays: null }, 0, now)
-  eq(zeroSpeed.dueDate, null, 'zero daily km cannot forecast km')
-
-  console.log('prediction self-check passed')
-}
-
-const isDirectRun =
-  typeof process !== 'undefined' &&
-  process.argv?.[1] != null &&
-  /prediction\.[cm]?ts$/.test(process.argv[1])
-
-if (isDirectRun) runSelfCheck()

@@ -29,6 +29,7 @@ const STATUS: Record<HealthStatus, { label: string; color: string }> = {
   healthy: { label: 'Good', color: COLORS.good },
   warning: { label: 'Due Soon', color: COLORS.due },
   critical: { label: 'Overdue', color: COLORS.overdue },
+  unconfigured: { label: 'Not Set', color: COLORS.muted },
 }
 
 const styles = StyleSheet.create({

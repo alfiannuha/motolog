@@ -67,7 +67,7 @@ export function buildPreServiceBrief(
   complaints: VehicleComplaint[],
 ): PreServiceBrief {
   const checklist = parts
-    .filter((part) => part.status !== 'healthy')
+    .filter((part) => part.status === 'critical' || part.status === 'warning')
     .sort(
       (a, b) =>
         (priority(a) === 'critical' ? 0 : 1) - (priority(b) === 'critical' ? 0 : 1) ||

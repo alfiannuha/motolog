@@ -11,8 +11,7 @@ import type { Vehicle } from '@/types'
 
 export interface VehicleForecast {
   vehicle: Vehicle
-  dailyKm: number
-  isEstimated: boolean
+  dailyKm: number | null
   parts: Record<string, PartForecast>
 }
 
@@ -34,9 +33,7 @@ export async function getVehicleForecast(
     ...fuelLogs.map((log) => ({ date: log.log_date, odometer: log.odometer })),
   ]
 
-  const fallback = detail.vehicle.estimated_daily_km ?? 20
-  const dailyKm = estimateDailyKm(readings, fallback)
-  const isEstimated = dailyKm === fallback
+  const dailyKm = estimateDailyKm(readings)
 
   const parts: Record<string, PartForecast> = {}
   for (const part of detail.parts) {
@@ -46,5 +43,5 @@ export async function getVehicleForecast(
     )
   }
 
-  return { vehicle: detail.vehicle, dailyKm, isEstimated, parts }
+  return { vehicle: detail.vehicle, dailyKm, parts }
 }

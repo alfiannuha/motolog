@@ -26,6 +26,10 @@ const STATUS_META: Record<
     label: 'Lewat',
     badge: 'bg-overdue/15 text-overdue',
   },
+  unconfigured: {
+    label: 'Belum diatur',
+    badge: 'bg-muted text-muted-foreground',
+  },
 }
 
 function formatDate(value: string): string {
@@ -139,7 +143,7 @@ export function LegalPanel({ vehicle }: { vehicle: Vehicle }) {
         onClose={() => setOpen(false)}
         className="m-auto w-[min(92vw,440px)] rounded-2xl border border-border  p-5 backdrop:bg-black/40  bg-card"
       >
-        <h2 className="text-lg font-semibold">Pajak & Estimasi Harian</h2>
+        <h2 className="text-lg font-semibold">Pajak & Legalitas</h2>
         {open ? (
           <form onSubmit={submit} className="mt-4 grid grid-cols-1 gap-3">
             <label className="grid grid-cols-1 gap-1 text-base">
@@ -160,22 +164,6 @@ export function LegalPanel({ vehicle }: { vehicle: Vehicle }) {
                 defaultValue={vehicle.plate_due_date ?? ''}
                 className={fieldClass}
               />
-            </label>
-
-            <label className="grid grid-cols-1 gap-1 text-base">
-              Estimasi jarak tempuh harian (km/hari)
-              <input
-                name="estimatedDailyKm"
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={2000}
-                defaultValue={vehicle.estimated_daily_km ?? 20}
-                className={fieldClass}
-              />
-              <span className="text-xs text-muted-foreground">
-                Dipakai untuk prediksi servis bila data jarak belum cukup.
-              </span>
             </label>
 
             {error ? <p className="text-base text-overdue">{error}</p> : null}

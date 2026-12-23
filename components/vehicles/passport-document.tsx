@@ -26,6 +26,7 @@ const STATUS: Record<HealthStatus, { label: string; color: string }> = {
   healthy: { label: 'Good', color: COLORS.good },
   warning: { label: 'Due Soon', color: COLORS.due },
   critical: { label: 'Overdue', color: COLORS.overdue },
+  unconfigured: { label: 'Not Set', color: COLORS.muted },
 }
 
 const styles = StyleSheet.create({
@@ -184,7 +185,10 @@ function StatusTable({ parts }: { parts: PartStatus[] }) {
       </View>
       {parts.map((part) => {
         const meta = STATUS[part.status]
-        const wear = Math.max(0, 100 - part.percentageRemaining)
+        const wear =
+          part.status === 'unconfigured'
+            ? '-'
+            : `${Math.max(0, 100 - part.percentageRemaining)}%`
         return (
           <View key={part.ruleId} style={styles.row} wrap={false}>
             <Text style={[styles.cell, { flex: 2, fontFamily: 'Helvetica-Bold' }]}>
@@ -194,10 +198,12 @@ function StatusTable({ parts }: { parts: PartStatus[] }) {
               {formatDate(part.lastServiceDate)}
             </Text>
             <Text style={[styles.cell, { flex: 1 }]}>
-              {part.lastServiceOdometer.toLocaleString('id-ID')} km
+              {part.lastServiceOdometer != null
+                ? `${part.lastServiceOdometer.toLocaleString('id-ID')} km`
+                : '-'}
             </Text>
             <Text style={[styles.cell, { flex: 1.6 }]}>{remainingText(part)}</Text>
-            <Text style={[styles.cell, { flex: 0.8 }]}>{wear}%</Text>
+            <Text style={[styles.cell, { flex: 0.8 }]}>{wear}</Text>
             <View style={[styles.cell, { flex: 1 }]}>
               <Text style={[styles.badge, { color: meta.color }]}>{meta.label}</Text>
             </View>

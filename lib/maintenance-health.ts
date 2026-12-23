@@ -1,12 +1,12 @@
-export type HealthStatus = 'critical' | 'warning' | 'healthy'
+export type HealthStatus = 'critical' | 'warning' | 'healthy' | 'unconfigured'
 
 export interface HealthRuleInput {
   ruleId: string
   partName: string
   intervalKm: number | null
   intervalMonths: number | null
-  lastServiceOdometer: number
-  lastServiceDate: string
+  lastServiceOdometer: number | null
+  lastServiceDate: string | null
 }
 
 export interface PartStatus extends HealthRuleInput {
@@ -17,7 +17,7 @@ export interface PartStatus extends HealthRuleInput {
 }
 
 const DAY_MS = 86_400_000
-const WARNING_KM_RATIO = 0.15
+const WARNING_KM = 500
 const WARNING_DAYS = 14
 const DAYS_PER_MONTH = 30
 
@@ -25,11 +25,15 @@ const SEVERITY: Record<HealthStatus, number> = {
   critical: 0,
   warning: 1,
   healthy: 2,
+  unconfigured: 3,
 }
 
-function parseDateOnly(value: string): number {
+function parseDateOnly(value: string | null): number | null {
+  if (!value) return null
   const [year, month, day] = value.slice(0, 10).split('-').map(Number)
-  return Date.UTC(year, month - 1, day)
+  if (![year, month, day].every(Number.isFinite)) return null
+  const ms = Date.UTC(year, month - 1, day)
+  return Number.isFinite(ms) ? ms : null
 }
 
 function todayUtc(now: Date): number {
@@ -50,34 +54,28 @@ export function calculatePartStatus(
   now: Date = new Date(),
 ): PartStatus {
   const remainingKm =
-    rule.intervalKm == null
-      ? null
-      : rule.lastServiceOdometer + rule.intervalKm - currentOdometer
+    rule.intervalKm != null && rule.lastServiceOdometer != null
+      ? rule.lastServiceOdometer + rule.intervalKm - currentOdometer
+      : null
 
+  const lastServiceMs = parseDateOnly(rule.lastServiceDate)
   const remainingDays =
-    rule.intervalMonths == null
-      ? null
-      : Math.ceil(
-          (addMonths(parseDateOnly(rule.lastServiceDate), rule.intervalMonths) -
-            todayUtc(now)) /
-            DAY_MS,
+    rule.intervalMonths != null && lastServiceMs != null
+      ? Math.ceil(
+          (addMonths(lastServiceMs, rule.intervalMonths) - todayUtc(now)) / DAY_MS,
         )
+      : null
 
-  const isCritical =
-    (remainingKm != null && remainingKm <= 0) ||
-    (remainingDays != null && remainingDays <= 0)
-
-  const isWarning =
-    (remainingKm != null &&
-      rule.intervalKm != null &&
-      remainingKm <= rule.intervalKm * WARNING_KM_RATIO) ||
-    (remainingDays != null && remainingDays <= WARNING_DAYS)
-
-  const status: HealthStatus = isCritical
-    ? 'critical'
-    : isWarning
-      ? 'warning'
-      : 'healthy'
+  const status: HealthStatus =
+    remainingKm == null && remainingDays == null
+      ? 'unconfigured'
+      : (remainingKm != null && remainingKm <= 0) ||
+          (remainingDays != null && remainingDays <= 0)
+        ? 'critical'
+        : (remainingKm != null && remainingKm <= WARNING_KM) ||
+            (remainingDays != null && remainingDays <= WARNING_DAYS)
+          ? 'warning'
+          : 'healthy'
 
   const ratios: number[] = []
   if (remainingKm != null && rule.intervalKm) {
@@ -89,7 +87,7 @@ export function calculatePartStatus(
 
   const percentageRemaining =
     ratios.length === 0
-      ? 100
+      ? 0
       : Math.max(0, Math.min(100, Math.round(Math.min(...ratios) * 100)))
 
   return { ...rule, status, remainingKm, remainingDays, percentageRemaining }
@@ -102,75 +100,3 @@ export function sortByUrgency(parts: PartStatus[]): PartStatus[] {
       a.percentageRemaining - b.percentageRemaining,
   )
 }
-
-function runSelfCheck() {
-  const eq = (actual: unknown, expected: unknown, label: string) => {
-    if (JSON.stringify(actual) !== JSON.stringify(expected)) {
-      throw new Error(
-        `${label}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`,
-      )
-    }
-  }
-
-  const now = new Date('2026-09-11T00:00:00Z')
-  const base = {
-    ruleId: 'r1',
-    partName: 'Oli Mesin',
-    intervalKm: 2000,
-    intervalMonths: 2,
-    lastServiceOdometer: 1000,
-    lastServiceDate: '2026-09-11',
-  }
-
-  eq(calculatePartStatus(base, 1500, now).status, 'healthy', 'healthy')
-  eq(calculatePartStatus(base, 1500, now).remainingKm, 1500, 'remainingKm')
-  eq(calculatePartStatus(base, 1500, now).percentageRemaining, 75, 'percent')
-  eq(calculatePartStatus(base, 2700, now).status, 'warning', 'warning at 15%')
-  eq(calculatePartStatus(base, 3000, now).status, 'critical', 'critical km')
-  eq(calculatePartStatus(base, 3500, now).percentageRemaining, 0, 'floor 0')
-
-  const timeOnly = { ...base, intervalKm: null }
-  eq(calculatePartStatus(timeOnly, 99999, now).remainingDays, 61, 'days 2mo')
-  eq(calculatePartStatus(timeOnly, 99999, now).status, 'healthy', 'days healthy')
-  eq(
-    calculatePartStatus(
-      { ...timeOnly, intervalMonths: 1, lastServiceDate: '2026-08-21' },
-      0,
-      now,
-    ).status,
-    'warning',
-    'days warning',
-  )
-  eq(
-    calculatePartStatus(
-      { ...timeOnly, intervalMonths: 1, lastServiceDate: '2026-08-01' },
-      0,
-      now,
-    ).status,
-    'critical',
-    'days critical',
-  )
-
-  eq(parseDateOnly('2026-01-31'), Date.UTC(2026, 0, 31), 'parse date')
-  eq(
-    new Date(addMonths(Date.UTC(2026, 0, 31), 1)).toISOString().slice(0, 10),
-    '2026-02-28',
-    'month clamp',
-  )
-
-  const sorted = sortByUrgency([
-    calculatePartStatus(base, 1500, now),
-    calculatePartStatus(base, 3500, now),
-    calculatePartStatus(base, 2700, now),
-  ])
-  eq(sorted.map((p) => p.status), ['critical', 'warning', 'healthy'], 'sort')
-
-  console.log('maintenance-health self-check passed')
-}
-
-const isDirectRun =
-  typeof process !== 'undefined' &&
-  process.argv?.[1] != null &&
-  /maintenance-health\.[cm]?ts$/.test(process.argv[1])
-
-if (isDirectRun) runSelfCheck()

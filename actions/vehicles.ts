@@ -180,12 +180,6 @@ const legalSchema = z.object({
       .regex(/^\d{4}-\d{2}-\d{2}$/, 'Tanggal plat tidak valid')
       .nullable(),
   ),
-  estimatedDailyKm: z.coerce
-    .number()
-    .int()
-    .min(1, 'Estimasi harian minimal 1 km')
-    .max(2000, 'Estimasi harian tidak wajar')
-    .default(20),
 })
 
 export async function updateVehicleLegal(
@@ -203,7 +197,6 @@ export async function updateVehicleLegal(
     .update({
       tax_due_date: parsed.data.taxDueDate,
       plate_due_date: parsed.data.plateDueDate,
-      estimated_daily_km: parsed.data.estimatedDailyKm,
       updated_at: new Date().toISOString(),
     })
     .eq('id', vehicleId)

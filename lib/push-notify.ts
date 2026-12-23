@@ -37,7 +37,9 @@ export async function sendMaintenanceAlerts(): Promise<{
     const detail = await getVehicleDetailWithRules(vehicle.id)
     if (!detail) continue
     for (const part of detail.parts) {
-      if (part.status !== 'healthy') alerts.push({ vehicle: detail.vehicle, part })
+      if (part.status === 'critical' || part.status === 'warning') {
+        alerts.push({ vehicle: detail.vehicle, part })
+      }
     }
   }
 

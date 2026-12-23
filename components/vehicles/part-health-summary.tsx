@@ -12,6 +12,7 @@ const STATUS: Record<HealthStatus, StatusKind> = {
   healthy: 'healthy',
   warning: 'warning',
   critical: 'critical',
+  unconfigured: 'unset',
 }
 
 function remainingLabel(value: number, unit: string): string {
@@ -45,12 +46,10 @@ export function PartHealthSummary({
   parts,
   forecasts,
   dailyKm,
-  estimated,
 }: {
   parts: PartStatus[]
   forecasts?: Record<string, PartForecast>
-  dailyKm?: number
-  estimated?: boolean
+  dailyKm?: number | null
 }) {
   if (parts.length === 0) {
     return (
@@ -66,9 +65,7 @@ export function PartHealthSummary({
     forecasts && dailyKm != null ? (
       <div className="flex items-center gap-2 rounded-xl bg-muted px-3 py-2 text-base text-muted-foreground sm:col-span-2">
         <TrendingDown className="size-3.5 shrink-0" aria-hidden="true" />
-        {estimated
-          ? `Prediksi memakai estimasi ${dailyKm.toLocaleString('id-ID')} km/hari`
-          : `Laju tempuh terdeteksi ${dailyKm.toLocaleString('id-ID', { maximumFractionDigits: 1 })} km/hari`}
+        Laju tempuh terdeteksi {dailyKm.toLocaleString('id-ID', { maximumFractionDigits: 1 })} km/hari
       </div>
     ) : null
 
@@ -98,12 +95,14 @@ export function PartHealthSummary({
               <StatusBadge status={status} detail={detail} />
             </div>
 
-            <ProgressBar
-              value={part.percentageRemaining}
-              status={status}
-              label={`Sisa ${part.partName}`}
-              className="mt-3"
-            />
+            {part.status !== 'unconfigured' ? (
+              <ProgressBar
+                value={part.percentageRemaining}
+                status={status}
+                label={`Sisa ${part.partName}`}
+                className="mt-3"
+              />
+            ) : null}
 
             <div className="mt-2 flex flex-wrap gap-x-3 gap-y-0.5 text-base font-medium text-muted-foreground">
               {part.remainingKm != null ? (
@@ -115,7 +114,9 @@ export function PartHealthSummary({
             </div>
 
             <p className="mt-1 text-base text-muted-foreground">
-              Terakhir servis {formatKm(part.lastServiceOdometer)}
+              {part.lastServiceOdometer != null
+                ? `Terakhir servis ${formatKm(part.lastServiceOdometer)}`
+                : 'Belum ada riwayat servis'}
             </p>
 
             {forecast && forecast.dueDate ? (

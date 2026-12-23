@@ -9,7 +9,6 @@ import { buildExpenseSummary } from '@/lib/analytics'
 import type { AnalyticsItem, AnalyticsLog, ExpenseSummary } from '@/lib/analytics'
 import { buildFuelStats } from '@/lib/fuel'
 import type { FuelStats } from '@/lib/fuel'
-import { estimateDailyKm } from '@/lib/prediction'
 import type { MaintenanceLogWithItems, PartStatus, Vehicle } from '@/types'
 
 export interface ReportPart {
@@ -46,8 +45,6 @@ export interface AnalyticsReport {
   serviceFeeTotal: number
   topSessions: ReportSession[]
   criticalParts: ReportPart[]
-  dailyKm: number
-  isEstimatedUsage: boolean
 }
 
 const BOOKING_MONTHS = 12
@@ -124,13 +121,6 @@ export async function getVehicleAnalyticsReport(
   const fuelSpend = fuel?.totalCost ?? 0
   const combinedSpend = expense.lifetimeTotal + fuelSpend
 
-  const allReadings = [
-    ...history.map((log) => ({ date: log.service_date, odometer: log.odometer })),
-    ...fuelLogs.map((log) => ({ date: log.log_date, odometer: log.odometer })),
-  ]
-  const fallback = vehicle.estimated_daily_km ?? 20
-  const dailyKm = estimateDailyKm(allReadings, fallback)
-
   const totalKm = Math.max(0, vehicle.current_odometer - expense.initialOdometer)
   const costPerKm = totalKm > 0 ? combinedSpend / totalKm : null
 
@@ -141,7 +131,7 @@ export async function getVehicleAnalyticsReport(
 
   const costLookup = buildCostLookup(parts, history)
   const criticalParts: ReportPart[] = parts
-    .filter((part) => part.status !== 'healthy')
+    .filter((part) => part.status === 'critical' || part.status === 'warning')
     .map((part) => ({
       partName: part.partName,
       status: part.status,
@@ -179,7 +169,5 @@ export async function getVehicleAnalyticsReport(
     serviceFeeTotal: expense.serviceFeeTotal,
     topSessions,
     criticalParts,
-    dailyKm,
-    isEstimatedUsage: dailyKm === fallback,
   }
 }
