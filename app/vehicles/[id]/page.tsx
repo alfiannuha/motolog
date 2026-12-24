@@ -10,6 +10,7 @@ import {
 } from '@/actions/maintenance'
 import { getVehicleForecast } from '@/actions/forecast'
 import { getVehicleSpec } from '@/actions/specs'
+import { getVehicleDocuments } from '@/actions/vehicles'
 import { LogServiceButton } from '@/components/logs/log-service-dialog'
 import { ServiceHistory } from '@/components/logs/service-history'
 import { HealthQuickCheck } from '@/components/vehicles/health-quick-check'
@@ -42,6 +43,7 @@ export default async function VehicleDetailPage({
   if (!detail) notFound()
 
   const { vehicle, parts } = detail
+  const documents = await getVehicleDocuments(vehicle.id, vehicle)
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-6 pb-28">
@@ -67,7 +69,7 @@ export default async function VehicleDetailPage({
 
       <VehicleTabs vehicleId={vehicle.id} active="health" />
 
-      <LegalPanel vehicle={vehicle} />
+      <LegalPanel vehicle={vehicle} documents={documents} />
 
       <HealthQuickCheck
         vehicleId={vehicle.id}

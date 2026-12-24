@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { connection } from 'next/server'
 
 import { getVehicle } from '@/actions/vehicles'
+import { BackupImport } from '@/components/backup/backup-import'
 import { DeleteVehicleDialog } from '@/components/vehicles/delete-vehicle-dialog'
 import { VehicleHeader } from '@/components/vehicles/vehicle-header'
 import { VehicleTabs } from '@/components/vehicles/vehicle-tabs'
@@ -35,10 +36,11 @@ export default async function VehicleSettingsPage({
 
       <div className="grid grid-cols-1 gap-6">
         <section className="rounded-2xl border border-border bg-card p-5">
-          <h2 className="font-semibold">Cadangan data</h2>
+          <h2 className="font-semibold">Cadangan &amp; pulihkan</h2>
           <p className="mt-1 text-base text-muted-foreground">
-            Simpan semua catatan kendaraan sebagai file JSON. Ekspor ini juga
-            dianjurkan saat penyimpanan perangkat hampir penuh.
+            Simpan semua catatan kendaraan, foto nota, dan dokumen sebagai satu
+            file JSON. Ekspor ini juga dianjurkan saat penyimpanan perangkat
+            hampir penuh.
           </p>
           <a
             href="/api/backup"
@@ -47,9 +49,7 @@ export default async function VehicleSettingsPage({
           >
             Ekspor cadangan (JSON)
           </a>
-          <p className="mt-2 text-xs text-muted-foreground">
-            Foto nota dan impor cadangan menyusul di pembaruan berikutnya.
-          </p>
+          <BackupImport />
         </section>
 
         <DeleteVehicleDialog

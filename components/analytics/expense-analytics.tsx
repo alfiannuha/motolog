@@ -34,13 +34,20 @@ export function ExpenseAnalytics({
   summary: ExpenseSummary
 }) {
   const maxTrend = Math.max(...summary.monthlyTrend.map((point) => point.total), 1)
+  const currentMonth = summary.monthlyTrend[summary.monthlyTrend.length - 1]
   const categorized = summary.partTotal + summary.serviceFeeTotal
   const partPct = categorized > 0 ? Math.round((summary.partTotal / categorized) * 100) : 0
   const laborPct = categorized > 0 ? 100 - partPct : 0
 
   return (
     <div className="grid grid-cols-1 gap-6">
-      <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <MetricCard
+          icon={Wallet}
+          label={`Bulan ini (${currentMonth?.month ?? ''})`}
+          value={formatRupiah(currentMonth?.total ?? 0)}
+          hint="Total biaya servis bulan berjalan"
+        />
         <MetricCard
           icon={Wallet}
           label="Total Spend"
@@ -81,7 +88,9 @@ export function ExpenseAnalytics({
                     {point.total > 0 ? Math.round(point.total / 1000) + 'k' : ''}
                   </span>
                   <div
-                    className="w-full rounded-t bg-muted bg-muted"
+                    className={`w-full rounded-t ${
+                      point.total > 0 ? 'bg-primary' : 'bg-muted'
+                    }`}
                     style={{ height: point.total > 0 ? `${Math.max(pct, 3)}%` : '2px' }}
                   />
                   <span className="text-xs text-muted-foreground">{point.month}</span>

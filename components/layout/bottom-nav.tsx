@@ -53,8 +53,8 @@ export function BottomNav({ vehicleId }: { vehicleId?: string }) {
     {
       key: 'document',
       label: 'Tambah dokumen',
-      hint: 'Dokumen kendaraan',
-      href: vehicleId ? `${vehicle}/specs` : '/',
+      hint: 'STNK, plat, asuransi, emisi, SIM',
+      href: vehicleId ? `${vehicle}#dokumen` : '/',
       icon: FileText,
     },
   ]

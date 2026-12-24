@@ -5,6 +5,13 @@ import { redirect } from 'next/navigation'
 import { z } from 'zod'
 
 import { RECEIPT_BUCKET, receiptPath } from '@/lib/receipt-storage'
+import { documentsFromVehicle } from '@/lib/documents'
+import type { VehicleDocuments } from '@/lib/documents'
+import {
+  readVehicleDocuments,
+  removeVehicleDocuments,
+  writeVehicleDocuments,
+} from '@/lib/document-storage'
 import { isOdometerSpike, validateOdometerCorrection } from '@/lib/odometer'
 import { createServerClient } from '@/lib/supabase/server'
 import { getStandardRules } from '@/lib/standard-rules'
@@ -255,33 +262,46 @@ export async function correctVehicleOdometer(
   return { ok: true, data }
 }
 
-const legalSchema = z.object({
-  taxDueDate: z.preprocess(
+const optionalDate = (label: string) =>
+  z.preprocess(
     (value) => (value === '' || value == null ? null : value),
     z
       .string()
-      .regex(/^\d{4}-\d{2}-\d{2}$/, 'Tanggal pajak tidak valid')
+      .regex(/^\d{4}-\d{2}-\d{2}$/, `${label} tidak valid`)
       .nullable(),
-  ),
-  plateDueDate: z.preprocess(
-    (value) => (value === '' || value == null ? null : value),
-    z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}$/, 'Tanggal plat tidak valid')
-      .nullable(),
-  ),
+  )
+
+const documentsSchema = z.object({
+  taxDueDate: optionalDate('Tanggal pajak'),
+  plateDueDate: optionalDate('Tanggal plat'),
+  insuranceDueDate: optionalDate('Tanggal asuransi'),
+  emissionDueDate: optionalDate('Tanggal uji emisi'),
+  simDueDate: optionalDate('Tanggal SIM'),
 })
 
-export async function updateVehicleLegal(
+export async function getVehicleDocuments(
+  vehicleId: string,
+  vehicle: Pick<Vehicle, 'tax_due_date' | 'plate_due_date'>,
+): Promise<VehicleDocuments> {
+  const supabase = await createServerClient()
+  const stored = await readVehicleDocuments(supabase, vehicleId)
+  return stored ?? documentsFromVehicle(vehicle)
+}
+
+export async function updateVehicleDocuments(
   vehicleId: string,
   payload: FormData,
 ): Promise<ActionResult<Vehicle>> {
   if (!vehicleId) return { ok: false, error: 'ID kendaraan tidak valid' }
 
-  const parsed = legalSchema.safeParse(Object.fromEntries(payload))
+  const parsed = documentsSchema.safeParse(Object.fromEntries(payload))
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message }
 
   const supabase = await createServerClient()
+  const saved = await writeVehicleDocuments(supabase, vehicleId, parsed.data)
+  if (!saved.ok) return saved
+
+  // Keep the legacy vehicle columns in sync for older backups and queries.
   const { data, error } = await supabase
     .from('vehicles')
     .update({
@@ -371,6 +391,7 @@ export async function deleteVehicle(
   if (filePaths.length > 0) {
     await supabase.storage.from(RECEIPT_BUCKET).remove(filePaths)
   }
+  await removeVehicleDocuments(supabase, vehicleId)
 
   revalidatePath('/')
   redirect(`/?deleted=${encodeURIComponent(vehicle.license_plate)}`)

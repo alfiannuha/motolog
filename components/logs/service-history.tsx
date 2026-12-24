@@ -19,6 +19,7 @@ import {
   historyYears,
   paginateHistory,
 } from '@/lib/history'
+import { compressImage } from '@/lib/receipt'
 import { formatDate, formatKm, formatRupiah, parseAmountToNumber } from '@/lib/utils'
 import type { MaintenanceLogWithItems, PartStatus } from '@/types'
 
@@ -555,9 +556,24 @@ function ServiceRowActions({
                 name="receiptFile"
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
-                onChange={(event) =>
-                  setReceiptFile(event.target.files?.[0] ?? null)
-                }
+                onChange={(event) => {
+                  const file = event.target.files?.[0] ?? null
+                  if (!file) {
+                    setReceiptFile(null)
+                    return
+                  }
+                  void compressImage(file)
+                    .then((compressed) => {
+                      setReceiptFile(compressed)
+                      setError(null)
+                    })
+                    .catch(() => {
+                      setReceiptFile(null)
+                      setError(
+                        'Foto gagal diproses. Catatan tetap bisa disimpan tanpa foto.',
+                      )
+                    })
+                }}
                 className="w-full text-base file:mr-3 file:rounded-lg file:border-0 file:bg-muted file:px-3 file:py-2 file:text-base"
               />
               {log.receipt_image_url && !receiptFile ? (
