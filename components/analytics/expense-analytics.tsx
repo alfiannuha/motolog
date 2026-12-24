@@ -15,7 +15,7 @@ function MetricCard({
   hint?: string
 }) {
   return (
-    <div className="rounded-xl border border-border  p-4  bg-card">
+    <div className="motion-rise rounded-xl border border-border  p-4  bg-card">
       <div className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
         <Icon className="size-3.5" />
         {label}
@@ -72,7 +72,7 @@ export function ExpenseAnalytics({
         />
       </section>
 
-      <section className="rounded-xl border border-border  p-4  bg-card">
+      <section className="motion-rise rounded-xl border border-border  p-4  bg-card">
         <h2 className="mb-4 text-base font-semibold">Tren Pengeluaran Bulanan</h2>
         <div className="overflow-x-auto pb-1">
           <div className="flex h-40 min-w-max items-end gap-2">
@@ -88,7 +88,7 @@ export function ExpenseAnalytics({
                     {point.total > 0 ? Math.round(point.total / 1000) + 'k' : ''}
                   </span>
                   <div
-                    className={`w-full rounded-t ${
+                    className={`w-full rounded-t transition-[height] duration-200 ${
                       point.total > 0 ? 'bg-primary' : 'bg-muted'
                     }`}
                     style={{ height: point.total > 0 ? `${Math.max(pct, 3)}%` : '2px' }}

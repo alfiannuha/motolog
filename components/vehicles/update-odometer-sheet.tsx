@@ -298,7 +298,7 @@ export function UpdateOdometerTrigger({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          aria-label={`Update kilometer ${vehicleName}`}
+          aria-label={`Update kilometer ${vehicleName}, sekarang ${formatKm(currentOdometer)}`}
           className={cn(
             'flex min-h-12 max-w-full flex-wrap items-center gap-2 break-all rounded-xl text-[40px] leading-none font-bold tabular-nums transition-opacity duration-150 hover:opacity-80',
             className,

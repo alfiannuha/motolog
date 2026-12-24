@@ -120,7 +120,7 @@ export function SpecsPanel({
             setError(null)
             dialogRef.current?.showModal()
           }}
-          className="flex max-w-full items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted"
+          className="flex min-h-12 max-w-full items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted"
         >
           <Pencil className="size-3.5 shrink-0" />
           {filled.length > 0 ? 'Edit' : 'Isi Spesifikasi'}

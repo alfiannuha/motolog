@@ -10,7 +10,7 @@ export default function ErrorPage({
   reset: () => void
 }) {
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-3 px-4 py-12 text-center">
+    <main className="motion-rise mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-3 px-4 py-12 text-center">
       <TriangleAlert className="size-10 text-overdue" aria-hidden="true" />
       <h1 className="text-xl font-bold">Gagal memuat halaman</h1>
       <p className="text-base text-muted-foreground">

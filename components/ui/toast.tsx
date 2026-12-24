@@ -62,9 +62,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <div
               key={item.id}
               role="status"
-              className={`pointer-events-auto flex max-w-md flex-wrap items-center gap-2 rounded-2xl px-4 py-3 text-sm font-medium shadow-lg ${
+              className={`motion-rise pointer-events-auto flex max-w-md flex-wrap items-center gap-2 rounded-2xl px-4 py-3 text-sm font-medium shadow-lg ${
                 item.kind === 'error'
-                  ? 'bg-overdue text-white'
+                  ? 'bg-overdue text-background'
                   : 'bg-card text-card-foreground ring-1 ring-border'
               }`}
             >
@@ -82,7 +82,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                     })
                   }}
                   className={`min-h-10 shrink-0 rounded-lg px-3 py-1.5 text-sm font-semibold underline-offset-2 hover:underline ${
-                    item.kind === 'error' ? 'text-white' : 'text-primary'
+                    item.kind === 'error' ? 'text-background' : 'text-primary'
                   }`}
                 >
                   {item.action.label}

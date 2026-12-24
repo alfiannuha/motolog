@@ -1,4 +1,4 @@
-import { ArrowRight, Bike, CheckCircle2 } from 'lucide-react'
+import { ArrowRight, CheckCircle2 } from 'lucide-react'
 import Link from 'next/link'
 import { connection } from 'next/server'
 
@@ -7,6 +7,7 @@ import { getVehicleForecast } from '@/actions/forecast'
 import { getVehicleDetailWithRules } from '@/actions/maintenance'
 import { getVehicles } from '@/actions/vehicles'
 import { EmergencyFab } from '@/components/emergency/emergency-fab'
+import { GarageIllustration } from '@/components/illustrations/moto-illustrations'
 import { BottomNav } from '@/components/layout/bottom-nav'
 import { LogServiceButton } from '@/components/logs/log-service-dialog'
 import { NotificationToggle } from '@/components/pwa/notification-toggle'
@@ -62,7 +63,7 @@ export default async function DashboardPage({
       </header>
 
       {deleted ? (
-        <p className="mb-4 flex items-center gap-2 rounded-xl border border-safe/30 bg-safe/10 px-4 py-3 text-base text-safe">
+        <p className="mb-4 flex items-center gap-2 rounded-xl border border-safe/30 bg-card px-4 py-3 text-base text-safe">
           <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
           Kendaraan {deleted} berhasil dihapus.
         </p>
@@ -70,7 +71,7 @@ export default async function DashboardPage({
 
       {!active || !detail ? (
         <EmptyState
-          icon={Bike}
+          illustration={<GarageIllustration />}
           title="Belum ada kendaraan"
           description="Tambahkan kendaraan pertamamu untuk mulai mencatat servis dan kilometer."
           action={<NewVehicleDialog />}

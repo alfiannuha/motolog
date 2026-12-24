@@ -27,11 +27,11 @@ const STATUS_META: Record<
 > = {
   healthy: {
     label: 'Aman',
-    badge: 'bg-safe/15 text-safe',
+    badge: 'bg-safe/10 text-safe',
   },
   warning: {
     label: 'Segera',
-    badge: 'bg-due/15 text-due',
+    badge: 'bg-due/10 text-due',
   },
   critical: {
     label: 'Lewat',
@@ -77,7 +77,7 @@ function LegalCard({
   const status = getLegalStatus(dueDate)
 
   return (
-    <div className="rounded-xl border border-border p-4 bg-card">
+    <div className="motion-rise rounded-xl border border-border p-4 bg-card">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
           <Icon className="size-3.5" aria-hidden="true" />
@@ -149,7 +149,7 @@ export function LegalPanel({
         <button
           type="button"
           onClick={show}
-          className="flex max-w-full items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted"
+          className="flex min-h-12 max-w-full items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted"
         >
           <Pencil className="size-3.5" aria-hidden="true" />
           Atur dokumen

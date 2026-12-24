@@ -5,12 +5,14 @@ import { cn } from '@/lib/utils'
 
 export function EmptyState({
   icon: Icon,
+  illustration,
   title,
   description,
   action,
   className,
 }: {
-  icon: LucideIcon
+  icon?: LucideIcon
+  illustration?: ReactNode
   title: string
   description?: string
   action?: ReactNode
@@ -19,11 +21,15 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        'flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border px-4 py-12 text-center',
+        'motion-rise flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border px-4 py-12 text-center',
         className,
       )}
     >
-      <Icon className="size-10 text-muted-foreground" aria-hidden="true" />
+      {illustration ? (
+        <div className="mb-1 flex w-full justify-center">{illustration}</div>
+      ) : Icon ? (
+        <Icon className="size-10 text-muted-foreground" aria-hidden="true" />
+      ) : null}
       <p className="text-base font-medium">{title}</p>
       {description ? (
         <p className="max-w-sm text-sm text-muted-foreground">{description}</p>

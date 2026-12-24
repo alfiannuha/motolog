@@ -36,7 +36,7 @@ export function ComplaintsPanel({
           <button
             type="button"
             onClick={() => setAdding(true)}
-            className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted"
+            className="inline-flex min-h-12 items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted"
           >
             <Plus className="size-3.5" />
             Catat Keluhan
@@ -203,7 +203,7 @@ function ComplaintCard({
               <Badge className={`${severity.badge}`}>{severity.label}</Badge>
             ) : null}
             {resolved ? (
-              <Badge className="bg-safe/15 text-safe">
+              <Badge className="bg-safe/10 text-safe">
                 Selesai
               </Badge>
             ) : null}

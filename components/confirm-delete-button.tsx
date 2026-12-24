@@ -98,7 +98,7 @@ export function ConfirmDeleteButton({
           title={label}
           className={
             className ??
-            'rounded-lg border border-border p-1.5 text-muted-foreground hover:bg-muted disabled:opacity-50  hover:bg-muted'
+            'inline-flex min-h-12 min-w-12 items-center justify-center rounded-lg border border-border p-1.5 text-muted-foreground hover:bg-muted disabled:opacity-50  hover:bg-muted'
           }
         >
           <Trash2 className="size-3.5" />

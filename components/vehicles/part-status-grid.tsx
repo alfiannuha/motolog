@@ -20,7 +20,7 @@ export function PartStatusGrid({ parts }: { parts: PartStatus[] }) {
       {parts.map((part) => (
         <div
           key={part.ruleId}
-          className="flex flex-col gap-2 rounded-xl border border-border bg-card p-3 text-card-foreground"
+          className="motion-rise flex flex-col gap-2 rounded-xl border border-border bg-card p-3 text-card-foreground"
         >
           <p className="text-base font-medium break-words">{part.partName}</p>
           <StatusBadge status={STATUS[part.status]} className="self-start" />

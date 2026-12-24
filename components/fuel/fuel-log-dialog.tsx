@@ -271,7 +271,7 @@ export function LogFuelButton({
       <button
         type="button"
         onClick={open}
-        className="flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-base font-medium hover:bg-muted"
+        className="flex min-h-12 items-center gap-2 rounded-lg border border-border px-4 py-2 text-base font-medium hover:bg-muted"
       >
         <Fuel className="size-4" />
         Catat Isi BBM
@@ -424,7 +424,7 @@ export function FuelRowActions({
         onClick={openEdit}
         aria-label="Edit catatan BBM"
         title="Edit"
-        className="rounded-lg border border-border p-1.5 text-muted-foreground hover:bg-muted"
+        className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-lg border border-border p-1.5 text-muted-foreground hover:bg-muted"
       >
         <Pencil className="size-3.5" />
       </button>

@@ -10,7 +10,7 @@ import { formatKm } from '@/lib/utils'
 
 const STATUS_BADGE: Record<string, string> = {
   critical: 'bg-overdue/15 text-overdue',
-  warning: 'bg-due/15 text-due',
+  warning: 'bg-due/10 text-due',
 }
 
 function remaining(km: number | null, days: number | null): string {
@@ -57,7 +57,7 @@ export function PreServiceBriefPanel({
             <button
               type="button"
               onClick={copyBrief}
-              className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-medium hover:bg-muted"
+              className="flex min-h-12 items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-medium hover:bg-muted"
             >
               {copied ? (
                 <Check className="size-3.5" />
@@ -69,7 +69,7 @@ export function PreServiceBriefPanel({
             <button
               type="button"
               onClick={() => window.print()}
-              className="flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-medium text-primary-foreground hover:opacity-90 "
+              className="flex min-h-12 items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-medium text-primary-foreground hover:opacity-90 "
             >
               <Printer className="size-3.5" />
               Print / Simpan PDF

@@ -120,6 +120,49 @@ body:has([data-slot='alert-dialog-content'][data-state='open']) .emergency-fab {
   }
 }
 
+.motion-rise {
+  animation: moto-rise 200ms ease-out both;
+}
+
+.motion-fade {
+  animation: moto-fade 180ms ease-out both;
+}
+
+.motion-slide-up {
+  animation: moto-slide-up 200ms ease-out both;
+}
+
+@keyframes moto-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes moto-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes moto-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 .field {
   width: 100%;
   min-height: 48px;

@@ -39,7 +39,7 @@ export default async function VehiclePrepPage({
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-6 pb-28">
       <Link
         href="/"
-        className="mb-4 inline-flex items-center gap-1 text-base text-muted-foreground hover:text-foreground print:hidden dark:hover:text-white"
+        className="mb-4 inline-flex min-h-12 items-center gap-1 text-base text-muted-foreground hover:text-foreground print:hidden dark:hover:text-white"
       >
         <ArrowLeft className="size-4" />
         Kembali

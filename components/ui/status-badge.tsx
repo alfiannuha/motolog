@@ -8,12 +8,12 @@ const STATUS = {
   healthy: {
     label: 'Aman',
     icon: CircleCheck,
-    className: 'bg-safe/15 text-safe',
+    className: 'bg-safe/10 text-safe',
   },
   warning: {
     label: 'Segera',
     icon: TriangleAlert,
-    className: 'bg-due/15 text-due',
+    className: 'bg-due/10 text-due',
   },
   critical: {
     label: 'Overdue',

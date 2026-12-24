@@ -17,7 +17,11 @@ const fieldClass = 'field'
 
 function Stars({ rating }: { rating: number }) {
   return (
-    <span className="flex items-center gap-0.5" aria-label={`Rating ${rating} dari 5`}>
+    <span
+      className="flex items-center gap-0.5"
+      role="img"
+      aria-label={`Rating ${rating} dari 5`}
+    >
       {Array.from({ length: 5 }, (_, index) => (
         <Star
           key={index}
@@ -204,7 +208,7 @@ function WorkshopCard({
           <button
             type="button"
             onClick={() => setEditing(true)}
-            className="rounded-lg border border-border px-2 py-1 text-xs hover:bg-muted"
+            className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-lg border border-border px-2 py-1 text-xs hover:bg-muted"
           >
             Edit
           </button>
@@ -225,7 +229,7 @@ function WorkshopCard({
             href={mapsUrl.startsWith('http') ? mapsUrl : undefined}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-1.5 hover:text-foreground dark:hover:text-white"
+            className="flex min-h-12 items-center gap-1.5 hover:text-foreground dark:hover:text-white"
           >
             <MapPin className="size-3.5 shrink-0" />
             <span className="min-w-0 break-all">{mapsUrl}</span>
@@ -234,7 +238,7 @@ function WorkshopCard({
         {workshop.phone_number ? (
           <a
             href={`tel:${workshop.phone_number}`}
-            className="flex items-center gap-1.5 hover:text-foreground dark:hover:text-white"
+            className="flex min-h-12 items-center gap-1.5 hover:text-foreground dark:hover:text-white"
           >
             <Phone className="size-3.5 shrink-0" />
             {workshop.phone_number}
@@ -265,7 +269,7 @@ export function WorkshopsPanel({
           <button
             type="button"
             onClick={() => setAdding(true)}
-            className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted"
+            className="flex min-h-12 items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted"
           >
             <Plus className="size-3.5" />
             Tambah

@@ -140,7 +140,7 @@ export function ManageRulesDialog({
           setError(null)
           dialogRef.current?.showModal()
         }}
-        className="flex max-w-full items-center gap-2 rounded-lg border border-border px-4 py-2 text-base font-medium hover:bg-muted"
+        className="flex min-h-12 max-w-full items-center gap-2 rounded-lg border border-border px-4 py-2 text-base font-medium hover:bg-muted"
       >
         <Settings2 className="size-4 shrink-0" />
         Kelola Komponen

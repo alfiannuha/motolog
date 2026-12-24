@@ -29,6 +29,13 @@ function noopSubscribe() {
   return () => undefined
 }
 
+const ARM_EVENTS: (keyof WindowEventMap)[] = [
+  'pointerdown',
+  'keydown',
+  'scroll',
+  'touchstart',
+]
+
 function subscribeDismiss(callback: () => void) {
   window.addEventListener('storage', callback)
   window.addEventListener('motolog:install-dismissed', callback)
@@ -40,6 +47,9 @@ function subscribeDismiss(callback: () => void) {
 
 export function InstallPrompt() {
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null)
+  // Banner appears after first interaction so it never delays LCP or covers
+  // the first screen before the user has started using the app.
+  const [armed, setArmed] = useState(false)
 
   const dismissed = useSyncExternalStore(
     subscribeDismiss,
@@ -55,22 +65,31 @@ export function InstallPrompt() {
       setDeferred(event as BeforeInstallPromptEvent)
     }
     const onInstalled = () => setDeferred(null)
+    const arm = () => {
+      setArmed(true)
+      for (const name of ARM_EVENTS) window.removeEventListener(name, arm)
+    }
 
     window.addEventListener('beforeinstallprompt', onBeforeInstall)
     window.addEventListener('appinstalled', onInstalled)
+    for (const name of ARM_EVENTS) {
+      window.addEventListener(name, arm, { passive: true })
+    }
     return () => {
       window.removeEventListener('beforeinstallprompt', onBeforeInstall)
       window.removeEventListener('appinstalled', onInstalled)
+      for (const name of ARM_EVENTS) window.removeEventListener(name, arm)
     }
   }, [])
 
-  const platform: 'android' | 'ios' | null = dismissed || standalone
-    ? null
-    : deferred
-      ? 'android'
-      : ios
-        ? 'ios'
-        : null
+  const platform: 'android' | 'ios' | null =
+    dismissed || standalone || !armed
+      ? null
+      : deferred
+        ? 'android'
+        : ios
+          ? 'ios'
+          : null
 
   function dismiss() {
     localStorage.setItem(DISMISS_KEY, '1')
@@ -90,7 +109,7 @@ export function InstallPrompt() {
 
   return (
     <div className="pwa-install-banner safe-bottom pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-3 pb-3">
-      <div className="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-2xl border border-border bg-card p-3 text-foreground shadow-xl">
+      <div className="motion-slide-up pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-2xl border border-border bg-card p-3 text-foreground shadow-xl">
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-muted">
           {platform === 'ios' ? <Share className="size-5" /> : <Download className="size-5" />}
         </span>

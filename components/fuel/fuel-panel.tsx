@@ -1,6 +1,7 @@
 import { Droplet, Fuel, Gauge, TrendingDown, Wallet } from 'lucide-react'
 
 import { Badge } from '@/components/ui/badge'
+import { EmptyState } from '@/components/ui/empty-state'
 import { FuelRowActions } from '@/components/fuel/fuel-log-dialog'
 import { buildFuelStats } from '@/lib/fuel'
 import { formatKm, formatRupiah } from '@/lib/utils'
@@ -18,7 +19,7 @@ function MetricCard({
   hint?: string
 }) {
   return (
-    <div className="min-w-0 rounded-xl border border-border p-4 bg-card">
+    <div className="min-w-0 motion-rise rounded-xl border border-border p-4 bg-card">
       <div className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
         <Icon className="size-3.5 shrink-0" />
         {label}
@@ -43,13 +44,11 @@ export function FuelPanel({
 
   if (logs.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border py-12 text-center ">
-        <Fuel className="size-9 text-muted-foreground" />
-        <p className="font-medium">Belum ada catatan BBM</p>
-        <p className="text-base text-muted-foreground">
-          Catat isi BBM untuk memantau konsumsi dan biaya per km.
-        </p>
-      </div>
+      <EmptyState
+        icon={Fuel}
+        title="Belum ada catatan BBM"
+        description="Catat isi BBM untuk memantau konsumsi dan biaya per km."
+      />
     )
   }
 
@@ -116,7 +115,7 @@ export function FuelPanel({
                         {log.fuel_type ?? 'BBM'}
                       </Badge>
                       {!log.is_full_tank ? (
-                        <Badge className="bg-amber-500/15 text-due text-due">
+                        <Badge className="bg-due/10 text-due">
                           Sebagian
                         </Badge>
                       ) : null}

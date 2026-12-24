@@ -144,7 +144,7 @@ export function StatusBanners() {
   if (!showOffline && pending === 0 && !storageFull && !updateReady) return null
 
   return (
-    <div className="safe-top pointer-events-none fixed inset-x-0 top-0 z-[55] flex flex-col items-center gap-1.5 px-3 pt-2">
+    <div className="safe-top pointer-events-none fixed inset-x-0 top-0 z-[55] flex flex-col items-center gap-1.5 px-3 pt-2 motion-fade">
       {updateReady ? (
         <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2 rounded-2xl bg-primary px-4 py-2 text-base font-medium text-primary-foreground shadow-lg">
           <RefreshCw className="size-4 shrink-0" aria-hidden="true" />

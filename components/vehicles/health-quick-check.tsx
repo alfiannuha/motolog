@@ -30,9 +30,9 @@ const fieldClass = 'field'
 
 const BADGE = {
   healthy:
-    'bg-safe/15 text-safe',
+    'bg-safe/10 text-safe',
   warning:
-    'bg-due/15 text-due',
+    'bg-due/10 text-due',
   critical: 'bg-overdue/15 text-overdue',
   unknown: 'bg-muted text-muted-foreground bg-muted ',
 } as const

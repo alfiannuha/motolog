@@ -1,6 +1,6 @@
 'use client'
 
-import { ChevronDown, FileText, Image as ImageIcon, Loader2, Pencil, Plus, Trash2, Wrench } from 'lucide-react'
+import { ChevronDown, FileText, Image as ImageIcon, Loader2, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useRef, useState, useTransition } from 'react'
 
 import {
@@ -10,7 +10,9 @@ import {
 } from '@/actions/maintenance'
 import type { MaintenanceLogSnapshot } from '@/actions/maintenance'
 import { ConfirmDeleteButton } from '@/components/confirm-delete-button'
+import { EmptyRoadIllustration } from '@/components/illustrations/moto-illustrations'
 import { Badge } from '@/components/ui/badge'
+import { EmptyState } from '@/components/ui/empty-state'
 import { FormError } from '@/components/ui/form-error'
 import { useToast } from '@/components/ui/toast'
 import {
@@ -104,11 +106,11 @@ export function ServiceHistory({
 
   if (logs.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border py-12 text-center">
-        <Wrench className="size-9 text-muted-foreground" aria-hidden="true" />
-        <p className="font-medium">Belum ada riwayat servis</p>
-        <p className="text-base text-muted-foreground">Catat servis pertama kendaraan ini.</p>
-      </div>
+      <EmptyState
+        illustration={<EmptyRoadIllustration />}
+        title="Belum ada riwayat servis"
+        description="Catat servis pertama kendaraan ini."
+      />
     )
   }
 
@@ -595,7 +597,7 @@ function ServiceRowActions({
             </label>
 
             {confirm ? (
-              <p className="rounded-xl bg-due/15 px-3 py-2 text-base text-due">{confirm}</p>
+              <p className="rounded-xl bg-due/10 px-3 py-2 text-base text-due">{confirm}</p>
             ) : null}
             {error ? (
               <FormError

@@ -583,7 +583,7 @@ export function LogServiceSheet({
         </details>
 
         {confirm ? (
-          <p className="rounded-xl bg-due/15 px-3 py-2 text-base text-due">{confirm}</p>
+          <p className="rounded-xl bg-due/10 px-3 py-2 text-base text-due">{confirm}</p>
         ) : null}
         {error ? <FormError message={error} onRetry={() => submit()} /> : null}
       </form>
