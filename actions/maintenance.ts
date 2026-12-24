@@ -15,9 +15,17 @@ import { parseAmount } from '@/lib/utils'
 import type {
   ActionResult,
   MaintenanceLog,
+  MaintenanceLogItem,
   MaintenanceLogWithItems,
   VehicleDetail,
 } from '@/types'
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+export type MaintenanceLogSnapshot = {
+  log: MaintenanceLog
+  items: Pick<MaintenanceLogItem, 'rule_id' | 'item_name' | 'item_type' | 'cost'>[]
+}
 
 const MAX_RECEIPT_BYTES = 5 * 1024 * 1024
 const ALLOWED_RECEIPT_TYPES = ['image/jpeg', 'image/png', 'image/webp']
@@ -26,7 +34,7 @@ const emptyToNull = (value: unknown) =>
   typeof value === 'string' && value.trim() === '' ? null : value
 
 const itemSchema = z.object({
-  itemName: z.string().trim().min(1, 'Nama item wajib diisi').max(100),
+  itemName: z.string().trim().min(1, 'Nama item wajib diisi').max(100, 'Nama item maksimal 100 karakter'),
   itemType: z.enum(['part', 'service_fee']),
   cost: z.coerce.number().min(0, 'Biaya tidak boleh negatif'),
   ruleId: z.preprocess(
@@ -45,12 +53,12 @@ const logSchema = z.object({
   ),
   workshopName: z.preprocess(
     emptyToNull,
-    z.string().trim().max(150, 'Nama bengkel terlalu panjang').nullable(),
+    z.string().trim().max(150, 'Nama bengkel maksimal 150 karakter').nullable(),
   ),
   totalCost: z.coerce.number().min(0, 'Total biaya tidak boleh negatif').default(0),
   notes: z.preprocess(
     emptyToNull,
-    z.string().trim().max(2000, 'Catatan terlalu panjang').nullable(),
+    z.string().trim().max(2000, 'Catatan maksimal 2000 karakter').nullable(),
   ),
   items: z.array(itemSchema).min(1, 'Tambahkan minimal satu item pekerjaan'),
 })
@@ -70,19 +78,28 @@ export async function getVehicleDetailWithRules(
   vehicleId: string,
 ): Promise<VehicleDetail | null> {
   const supabase = await createServerClient()
-  const [vehicleResult, rulesResult] = await Promise.all([
+  const [vehicleResult, rulesResult, logsResult] = await Promise.all([
     supabase.from('vehicles').select('*').eq('id', vehicleId).maybeSingle(),
     supabase.from('maintenance_rules').select('*').eq('vehicle_id', vehicleId),
+    supabase
+      .from('maintenance_logs')
+      .select('id')
+      .eq('vehicle_id', vehicleId)
+      .limit(1),
   ])
 
   if (vehicleResult.error) throw new Error(vehicleResult.error.message)
   if (rulesResult.error) throw new Error(rulesResult.error.message)
+  if (logsResult.error) throw new Error(logsResult.error.message)
   if (!vehicleResult.data) return null
 
   const vehicle = vehicleResult.data
+  const hasHistory = (logsResult.data?.length ?? 0) > 0
+  // Standard rules assume last service at vehicle creation; without a real
+  // log the part must read "Belum diatur" so the user is asked to fill it in.
   const parts = sortByUrgency(
-    rulesResult.data.map((rule) =>
-      calculatePartStatus(
+    rulesResult.data.map((rule) => {
+      const part = calculatePartStatus(
         {
           ruleId: rule.id,
           partName: rule.part_name,
@@ -92,8 +109,19 @@ export async function getVehicleDetailWithRules(
           lastServiceDate: rule.last_service_date,
         },
         vehicle.current_odometer,
-      ),
-    ),
+      )
+      return hasHistory
+        ? part
+        : {
+            ...part,
+            status: 'unconfigured' as const,
+            lastServiceOdometer: null,
+            lastServiceDate: null,
+            remainingKm: null,
+            remainingDays: null,
+            percentageRemaining: 0,
+          }
+    }),
   )
 
   return { vehicle, parts }
@@ -461,13 +489,13 @@ export async function updateMaintenanceLog(
 export async function deleteMaintenanceLog(
   logId: string,
   vehicleId: string,
-): Promise<ActionResult> {
+): Promise<ActionResult<MaintenanceLogSnapshot>> {
   if (!logId || !vehicleId) return { ok: false, error: 'Data servis tidak valid' }
 
   const supabase = await createServerClient()
   const { data: existing, error: fetchError } = await supabase
     .from('maintenance_logs')
-    .select('receipt_image_url')
+    .select('*')
     .eq('id', logId)
     .eq('vehicle_id', vehicleId)
     .maybeSingle()
@@ -477,7 +505,7 @@ export async function deleteMaintenanceLog(
 
   const { data: items } = await supabase
     .from('maintenance_log_items')
-    .select('rule_id')
+    .select('rule_id, item_name, item_type, cost')
     .eq('log_id', logId)
 
   const { error: itemsError } = await supabase
@@ -495,8 +523,8 @@ export async function deleteMaintenanceLog(
 
   if (error) return { ok: false, error: error.message }
 
-  const path = receiptPath(existing.receipt_image_url)
-  if (path) await supabase.storage.from(RECEIPT_BUCKET).remove([path])
+  // shortcut: file nota dibiarkan di storage agar "Urungkan" memulihkan
+  // fotonya; pembersihan file yatim menyusul di fase cadangan.
 
   await syncRuleLastService(
     supabase,
@@ -504,6 +532,73 @@ export async function deleteMaintenanceLog(
     (items ?? []).map((item) => item.rule_id ?? ''),
   )
 
+  revalidateMaintenance(vehicleId)
+  return {
+    ok: true,
+    data: { log: existing, items: items ?? [] },
+  }
+}
+
+export async function restoreMaintenanceLog(
+  vehicleId: string,
+  snapshot: MaintenanceLogSnapshot,
+): Promise<ActionResult> {
+  const log = snapshot?.log
+  if (!vehicleId || !log || !UUID_RE.test(log.id)) {
+    return { ok: false, error: 'Data pemulihan tidak valid' }
+  }
+
+  const parsed = logSchema.safeParse({
+    serviceDate: log.service_date,
+    odometer: log.odometer,
+    workshopName: log.workshop_name,
+    totalCost: log.total_cost,
+    notes: log.notes,
+    items: (snapshot.items ?? []).map((item) => ({
+      itemName: item.item_name,
+      itemType: item.item_type,
+      cost: item.cost,
+      ruleId: item.rule_id,
+    })),
+  })
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message }
+
+  const { items, ...fields } = parsed.data
+  const supabase = await createServerClient()
+
+  const { error: logError } = await supabase.from('maintenance_logs').insert({
+    id: log.id,
+    vehicle_id: vehicleId,
+    service_date: fields.serviceDate,
+    odometer: fields.odometer,
+    workshop_name: fields.workshopName,
+    total_cost: fields.totalCost,
+    notes: fields.notes,
+    receipt_image_url: log.receipt_image_url,
+  })
+  if (logError) return { ok: false, error: logError.message }
+
+  const { error: itemsError } = await supabase.from('maintenance_log_items').insert(
+    items.map((item) => ({
+      log_id: log.id,
+      rule_id: item.ruleId,
+      item_name: item.itemName,
+      item_type: item.itemType,
+      cost: item.cost,
+    })),
+  )
+
+  if (itemsError) {
+    await supabase.from('maintenance_logs').delete().eq('id', log.id)
+    return { ok: false, error: `Gagal memulihkan rincian: ${itemsError.message}` }
+  }
+
+  await bumpVehicleOdometer(supabase, vehicleId, fields.odometer)
+  await syncRuleLastService(
+    supabase,
+    vehicleId,
+    items.map((item) => item.ruleId ?? ''),
+  )
   revalidateMaintenance(vehicleId)
   return { ok: true, data: undefined }
 }

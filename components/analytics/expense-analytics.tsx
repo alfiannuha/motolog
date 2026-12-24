@@ -40,7 +40,7 @@ export function ExpenseAnalytics({
 
   return (
     <div className="grid grid-cols-1 gap-6">
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <MetricCard
           icon={Wallet}
           label="Total Spend"
@@ -67,26 +67,28 @@ export function ExpenseAnalytics({
 
       <section className="rounded-xl border border-border  p-4  bg-card">
         <h2 className="mb-4 text-base font-semibold">Tren Pengeluaran Bulanan</h2>
-        <div className="flex h-40 items-end gap-2">
-          {summary.monthlyTrend.map((point) => {
-            const pct = (point.total / maxTrend) * 100
-            return (
-              <div
-                key={point.key}
-                className="flex h-full flex-1 flex-col items-center justify-end gap-1"
-                title={`${point.month}: ${formatRupiah(point.total)}`}
-              >
-                <span className="text-[10px] text-muted-foreground">
-                  {point.total > 0 ? Math.round(point.total / 1000) + 'k' : ''}
-                </span>
+        <div className="overflow-x-auto pb-1">
+          <div className="flex h-40 min-w-max items-end gap-2">
+            {summary.monthlyTrend.map((point) => {
+              const pct = (point.total / maxTrend) * 100
+              return (
                 <div
-                  className="w-full rounded-t bg-muted bg-muted"
-                  style={{ height: point.total > 0 ? `${Math.max(pct, 3)}%` : '2px' }}
-                />
-                <span className="text-xs text-muted-foreground">{point.month}</span>
-              </div>
-            )
-          })}
+                  key={point.key}
+                  className="flex h-full min-w-8 flex-1 flex-col items-center justify-end gap-1"
+                  title={`${point.month}: ${formatRupiah(point.total)}`}
+                >
+                  <span className="text-[10px] text-muted-foreground">
+                    {point.total > 0 ? Math.round(point.total / 1000) + 'k' : ''}
+                  </span>
+                  <div
+                    className="w-full rounded-t bg-muted bg-muted"
+                    style={{ height: point.total > 0 ? `${Math.max(pct, 3)}%` : '2px' }}
+                  />
+                  <span className="text-xs text-muted-foreground">{point.month}</span>
+                </div>
+              )
+            })}
+          </div>
         </div>
       </section>
 

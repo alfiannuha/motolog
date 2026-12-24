@@ -23,8 +23,14 @@ const interval = (label: string) =>
       .nullable(),
   )
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 const ruleSchema = z.object({
-  partName: z.string().trim().min(1, 'Nama komponen wajib diisi').max(100),
+  partName: z
+    .string()
+    .trim()
+    .min(1, 'Nama komponen wajib diisi')
+    .max(100, 'Nama komponen maksimal 100 karakter'),
   intervalKm: interval('Interval km'),
   intervalMonths: interval('Interval bulan'),
 })
@@ -106,15 +112,57 @@ export async function updateRule(
 export async function deleteRule(
   ruleId: string,
   vehicleId: string,
-): Promise<ActionResult> {
+): Promise<ActionResult<MaintenanceRule>> {
   if (!ruleId || !vehicleId) return { ok: false, error: 'Data aturan tidak valid' }
 
   const supabase = await createServerClient()
+  const { data: existing, error: fetchError } = await supabase
+    .from('maintenance_rules')
+    .select('*')
+    .eq('id', ruleId)
+    .eq('vehicle_id', vehicleId)
+    .maybeSingle()
+
+  if (fetchError) return { ok: false, error: fetchError.message }
+  if (!existing) return { ok: false, error: 'Aturan servis tidak ditemukan' }
+
   const { error } = await supabase
     .from('maintenance_rules')
     .delete()
     .eq('id', ruleId)
     .eq('vehicle_id', vehicleId)
+
+  if (error) return { ok: false, error: error.message }
+
+  revalidateVehicle(vehicleId)
+  return { ok: true, data: existing }
+}
+
+export async function restoreRule(
+  vehicleId: string,
+  rule: MaintenanceRule,
+): Promise<ActionResult> {
+  if (!vehicleId || !rule || !UUID_RE.test(rule.id)) {
+    return { ok: false, error: 'Data pemulihan tidak valid' }
+  }
+
+  const parsed = ruleSchema.safeParse({
+    partName: rule.part_name,
+    intervalKm: rule.interval_km,
+    intervalMonths: rule.interval_months,
+  })
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message }
+
+  const supabase = await createServerClient()
+  const { error } = await supabase.from('maintenance_rules').insert({
+    id: rule.id,
+    vehicle_id: vehicleId,
+    part_name: parsed.data.partName,
+    interval_km: parsed.data.intervalKm,
+    interval_months: parsed.data.intervalMonths,
+    last_service_odometer: rule.last_service_odometer,
+    last_service_date: rule.last_service_date,
+  })
 
   if (error) return { ok: false, error: error.message }
 

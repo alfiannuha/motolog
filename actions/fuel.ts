@@ -31,11 +31,11 @@ const fuelLogSchema = z.object({
   ),
   fuelType: z.preprocess(
     emptyToNull,
-    z.string().trim().max(50, 'Jenis BBM terlalu panjang').nullable(),
+    z.string().trim().max(50, 'Jenis BBM maksimal 50 karakter').nullable(),
   ),
   notes: z.preprocess(
     emptyToNull,
-    z.string().trim().max(2000, 'Catatan terlalu panjang').nullable(),
+    z.string().trim().max(2000, 'Catatan maksimal 2000 karakter').nullable(),
   ),
 })
 
@@ -186,13 +186,25 @@ export async function updateFuelLog(
   return { ok: true, data }
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 export async function deleteFuelLog(
   logId: string,
   vehicleId: string,
-): Promise<ActionResult> {
+): Promise<ActionResult<FuelLog>> {
   if (!logId || !vehicleId) return { ok: false, error: 'Data BBM tidak valid' }
 
   const supabase = await createServerClient()
+  const { data: existing, error: fetchError } = await supabase
+    .from('fuel_logs')
+    .select('*')
+    .eq('id', logId)
+    .eq('vehicle_id', vehicleId)
+    .maybeSingle()
+
+  if (fetchError) return { ok: false, error: fetchError.message }
+  if (!existing) return { ok: false, error: 'Catatan BBM tidak ditemukan' }
+
   const { error } = await supabase
     .from('fuel_logs')
     .delete()
@@ -201,6 +213,49 @@ export async function deleteFuelLog(
 
   if (error) return { ok: false, error: error.message }
 
+  revalidateFuel(vehicleId)
+  return { ok: true, data: existing }
+}
+
+export async function restoreFuelLog(
+  vehicleId: string,
+  log: FuelLog,
+): Promise<ActionResult> {
+  if (!vehicleId || !log || !UUID_RE.test(log.id)) {
+    return { ok: false, error: 'Data pemulihan tidak valid' }
+  }
+
+  const parsed = fuelLogSchema.safeParse({
+    logDate: log.log_date,
+    odometer: log.odometer,
+    pricePerLiter: log.price_per_liter,
+    totalCost: log.total_cost,
+    fuelType: log.fuel_type,
+    notes: log.notes,
+  })
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message }
+
+  const supabase = await createServerClient()
+  const { data, error } = await supabase
+    .from('fuel_logs')
+    .insert({
+      id: log.id,
+      vehicle_id: vehicleId,
+      log_date: parsed.data.logDate,
+      odometer: parsed.data.odometer,
+      liters: log.liters,
+      price_per_liter: parsed.data.pricePerLiter,
+      total_cost: parsed.data.totalCost,
+      is_full_tank: log.is_full_tank,
+      fuel_type: parsed.data.fuelType,
+      notes: parsed.data.notes,
+    })
+    .select('*')
+    .single()
+
+  if (error) return { ok: false, error: error.message }
+
+  await bumpVehicleOdometer(supabase, vehicleId, (data as FuelLog).odometer)
   revalidateFuel(vehicleId)
   return { ok: true, data: undefined }
 }

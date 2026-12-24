@@ -8,7 +8,9 @@ import { createMaintenanceLog } from '@/actions/maintenance'
 import { scanReceipt } from '@/actions/receipt-ocr'
 import { BottomSheet } from '@/components/ui/bottom-sheet'
 import { Button } from '@/components/ui/button'
+import { FormError } from '@/components/ui/form-error'
 import { useToast } from '@/components/ui/toast'
+import { enqueueOutbox, newOutboxEntry, notifyStorageCheck } from '@/lib/outbox'
 import { compressImage, matchRuleId } from '@/lib/receipt'
 import { formatRupiah, parseAmountToNumber } from '@/lib/utils'
 import type { PartStatus } from '@/types'
@@ -173,6 +175,8 @@ export function LogServiceSheet({
           return next
         })
       }
+    } catch {
+      setError('Foto gagal diproses. Catatan tetap bisa disimpan tanpa foto.')
     } finally {
       setScanning(false)
     }
@@ -196,6 +200,41 @@ export function LogServiceSheet({
       return
     }
 
+    const filledItems = filled.map((item) => ({
+      itemName: item.itemName.trim(),
+      itemType: item.itemType,
+      cost: parseAmountToNumber(item.cost) || 0,
+      ruleId: item.ruleId || null,
+    }))
+
+    if (!navigator.onLine && !confirmSpike) {
+      const payload = {
+        serviceDate,
+        odometer: odometerValue,
+        workshopName,
+        notes,
+        totalCost: total,
+        items: filledItems,
+      }
+      const entry = newOutboxEntry('service', {
+        vehicleId,
+        label: `Servis ${serviceDate} · ${formatRupiah(total)}`,
+        payload,
+      })
+      if (enqueueOutbox(entry)) {
+        toast({
+          message: receiptFile
+            ? 'Offline — catatan servis masuk antrean (Belum tersinkron). Foto nota belum ikut terkirim.'
+            : 'Offline — catatan servis masuk antrean (Belum tersinkron).',
+        })
+        onOpenChange(false)
+      } else {
+        setError('Penyimpanan perangkat penuh. Ekspor cadangan lalu coba lagi.')
+        notifyStorageCheck()
+      }
+      return
+    }
+
     const formData = new FormData()
     formData.set('serviceDate', serviceDate)
     formData.set('odometer', String(odometerValue))
@@ -203,30 +242,24 @@ export function LogServiceSheet({
     formData.set('notes', notes)
     if (receiptFile) formData.set('receiptFile', receiptFile)
     if (confirmSpike) formData.set('confirmSpike', 'true')
-    formData.set(
-      'items',
-      JSON.stringify(
-        filled.map((item) => ({
-          itemName: item.itemName.trim(),
-          itemType: item.itemType,
-          cost: parseAmountToNumber(item.cost) || 0,
-          ruleId: item.ruleId || null,
-        })),
-      ),
-    )
+    formData.set('items', JSON.stringify(filledItems))
     formData.set('totalCost', String(total))
 
     setError(null)
     startTransition(async () => {
-      const result = await createMaintenanceLog(vehicleId, formData)
-      if (result.ok) {
-        toast({ message: 'Servis tersimpan.' })
-        onOpenChange(false)
-        router.refresh()
-      } else if (result.requiresConfirmation) {
-        setConfirm(result.error)
-      } else {
-        setError(result.error)
+      try {
+        const result = await createMaintenanceLog(vehicleId, formData)
+        if (result.ok) {
+          toast({ message: 'Servis tersimpan.' })
+          onOpenChange(false)
+          router.refresh()
+        } else if (result.requiresConfirmation) {
+          setConfirm(result.error)
+        } else {
+          setError(result.error)
+        }
+      } catch {
+        setError('Tidak dapat terhubung. Periksa koneksi lalu coba lagi.')
       }
     })
   }
@@ -322,8 +355,15 @@ export function LogServiceSheet({
             {scanning ? 'Menganalisis nota...' : 'Scan Nota dengan AI'}
           </button>
           {receiptFile && !scanning ? (
-            <p className="text-xs text-muted-foreground">
-              Nota siap disimpan: {receiptFile.name}
+            <p className="flex items-center gap-2 text-xs text-muted-foreground">
+              <span className="min-w-0 break-all">Nota siap disimpan: {receiptFile.name}</span>
+              <button
+                type="button"
+                onClick={() => setReceiptFile(null)}
+                className="shrink-0 font-medium text-primary underline-offset-2 hover:underline"
+              >
+                Hapus foto
+              </button>
             </p>
           ) : null}
         </div>
@@ -373,7 +413,7 @@ export function LogServiceSheet({
             <span className="text-base font-medium">Biaya komponen</span>
             {componentItems.map((item) => (
               <div key={item.key} className="flex items-center gap-2">
-                <span className="min-w-0 flex-1 truncate text-base">
+                <span className="min-w-0 flex-1 text-base break-words">
                   {item.itemName}
                 </span>
                 <input
@@ -383,7 +423,7 @@ export function LogServiceSheet({
                   inputMode="decimal"
                   placeholder="Biaya"
                   aria-label={`Biaya ${item.itemName}`}
-                  className="field w-32 flex-none px-3"
+                  className="field w-24 flex-none px-3"
                 />
                 <button
                   type="button"
@@ -508,7 +548,24 @@ export function LogServiceSheet({
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 capture="environment"
-                onChange={(event) => setReceiptFile(event.target.files?.[0] ?? null)}
+                onChange={(event) => {
+                  const file = event.target.files?.[0] ?? null
+                  if (!file) {
+                    setReceiptFile(null)
+                    return
+                  }
+                  void compressImage(file)
+                    .then((compressed) => {
+                      setReceiptFile(compressed)
+                      setError(null)
+                    })
+                    .catch(() => {
+                      setReceiptFile(null)
+                      setError(
+                        'Foto gagal diproses. Catatan tetap bisa disimpan tanpa foto.',
+                      )
+                    })
+                }}
                 className="w-full text-base file:mr-3 file:rounded-lg file:border-0 file:bg-muted file:px-3 file:py-2 file:text-base"
               />
             </label>
@@ -528,11 +585,7 @@ export function LogServiceSheet({
         {confirm ? (
           <p className="rounded-xl bg-due/15 px-3 py-2 text-base text-due">{confirm}</p>
         ) : null}
-        {error ? (
-          <p role="alert" className="text-base text-overdue">
-            {error}
-          </p>
-        ) : null}
+        {error ? <FormError message={error} onRetry={() => submit()} /> : null}
       </form>
     </BottomSheet>
   )

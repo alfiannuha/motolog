@@ -1,10 +1,12 @@
 'use client'
 
-import { Loader2, Plus, Settings2, Trash2 } from 'lucide-react'
+import { Loader2, Plus, Settings2 } from 'lucide-react'
 import { useRef, useState, useTransition } from 'react'
 
-import { createRule, deleteRule, updateRule } from '@/actions/rules'
-import type { PartStatus } from '@/types'
+import { createRule, deleteRule, restoreRule, updateRule } from '@/actions/rules'
+import { ConfirmDeleteButton } from '@/components/confirm-delete-button'
+import { FormError } from '@/components/ui/form-error'
+import type { MaintenanceRule, PartStatus } from '@/types'
 
 const fieldClass = 'field'
 
@@ -19,25 +21,25 @@ const footerClass =
 function RuleRow({ vehicleId, part }: { vehicleId: string; part: PartStatus }) {
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
+  const formRef = useRef<HTMLFormElement>(null)
 
   function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const formData = new FormData(event.currentTarget)
+    setError(null)
     startTransition(async () => {
-      const result = await updateRule(part.ruleId, vehicleId, formData)
-      setError(result.ok ? null : result.error)
-    })
-  }
-
-  function remove() {
-    startTransition(async () => {
-      const result = await deleteRule(part.ruleId, vehicleId)
-      if (!result.ok) setError(result.error)
+      try {
+        const result = await updateRule(part.ruleId, vehicleId, formData)
+        setError(result.ok ? null : result.error)
+      } catch {
+        setError('Tidak dapat terhubung. Periksa koneksi lalu coba lagi.')
+      }
     })
   }
 
   return (
     <form
+      ref={formRef}
       onSubmit={save}
       className="grid grid-cols-[1fr_auto] gap-2 rounded-lg border border-border p-3 "
     >
@@ -78,17 +80,23 @@ function RuleRow({ vehicleId, part }: { vehicleId: string; part: PartStatus }) {
         >
           {pending ? <Loader2 className="size-4 animate-spin" /> : 'Simpan'}
         </button>
-        <button
-          type="button"
-          onClick={remove}
-          disabled={pending}
-          aria-label={`Hapus ${part.partName}`}
-          className="rounded-lg border border-border p-2 text-muted-foreground hover:bg-muted disabled:opacity-50  hover:bg-muted"
-        >
-          <Trash2 className="size-4" />
-        </button>
+        <ConfirmDeleteButton
+          title="Hapus komponen ini?"
+          description={`Komponen “${part.partName}” beserta intervalnya akan dihapus. Riwayat servis tetap aman; kamu bisa mengurungkan lewat tombol Urungkan.`}
+          successMessage="Komponen dihapus."
+          label={`Hapus ${part.partName}`}
+          onConfirm={() => deleteRule(part.ruleId, vehicleId)}
+          undo={(data) => restoreRule(vehicleId, data as MaintenanceRule)}
+        />
       </div>
-      {error ? <p className="col-span-2 text-xs text-overdue">{error}</p> : null}
+      {error ? (
+        <div className="col-span-2">
+          <FormError
+            message={error}
+            onRetry={() => formRef.current?.requestSubmit()}
+          />
+        </div>
+      ) : null}
     </form>
   )
 }
@@ -108,13 +116,18 @@ export function ManageRulesDialog({
   function add(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const formData = new FormData(event.currentTarget)
+    setError(null)
     startTransition(async () => {
-      const result = await createRule(vehicleId, formData)
-      if (result.ok) {
-        addFormRef.current?.reset()
-        setError(null)
-      } else {
-        setError(result.error)
+      try {
+        const result = await createRule(vehicleId, formData)
+        if (result.ok) {
+          addFormRef.current?.reset()
+          setError(null)
+        } else {
+          setError(result.error)
+        }
+      } catch {
+        setError('Tidak dapat terhubung. Periksa koneksi lalu coba lagi.')
       }
     })
   }
@@ -127,9 +140,9 @@ export function ManageRulesDialog({
           setError(null)
           dialogRef.current?.showModal()
         }}
-        className="flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-base font-medium hover:bg-muted"
+        className="flex max-w-full items-center gap-2 rounded-lg border border-border px-4 py-2 text-base font-medium hover:bg-muted"
       >
-        <Settings2 className="size-4" />
+        <Settings2 className="size-4 shrink-0" />
         Kelola Komponen
       </button>
 
@@ -181,7 +194,12 @@ export function ManageRulesDialog({
                 className={fieldClass}
               />
             </div>
-            {error ? <p className="text-base text-overdue">{error}</p> : null}
+            {error ? (
+              <FormError
+                message={error}
+                onRetry={() => addFormRef.current?.requestSubmit()}
+              />
+            ) : null}
             <button
               type="submit"
               disabled={pending}

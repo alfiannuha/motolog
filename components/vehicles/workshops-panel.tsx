@@ -1,13 +1,16 @@
 'use client'
 
-import { Loader2, MapPin, Phone, Plus, Star, Trash2, Wrench } from 'lucide-react'
-import { useState, useTransition } from 'react'
+import { Loader2, MapPin, Phone, Plus, Star, Wrench } from 'lucide-react'
+import { useRef, useState, useTransition } from 'react'
 
 import {
   createWorkshop,
   deleteWorkshop,
+  restoreWorkshop,
   updateWorkshop,
 } from '@/actions/workshops'
+import { ConfirmDeleteButton } from '@/components/confirm-delete-button'
+import { FormError } from '@/components/ui/form-error'
 import type { TrustedWorkshop } from '@/types'
 
 const fieldClass = 'field'
@@ -40,21 +43,27 @@ function WorkshopForm({
 }) {
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
+  const formRef = useRef<HTMLFormElement>(null)
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const formData = new FormData(event.currentTarget)
+    setError(null)
     startTransition(async () => {
-      const result = workshop
-        ? await updateWorkshop(workshop.id, vehicleId, formData)
-        : await createWorkshop(vehicleId, formData)
-      if (result.ok) onDone()
-      else setError(result.error)
+      try {
+        const result = workshop
+          ? await updateWorkshop(workshop.id, vehicleId, formData)
+          : await createWorkshop(vehicleId, formData)
+        if (result.ok) onDone()
+        else setError(result.error)
+      } catch {
+        setError('Tidak dapat terhubung. Periksa koneksi lalu coba lagi.')
+      }
     })
   }
 
   return (
-    <form onSubmit={submit} className="grid grid-cols-1 gap-3">
+    <form ref={formRef} onSubmit={submit} className="grid grid-cols-1 gap-3">
       <label className="grid grid-cols-1 gap-1 text-base">
         Nama bengkel
         <input
@@ -125,7 +134,12 @@ function WorkshopForm({
         />
       </label>
 
-      {error ? <p className="text-base text-overdue">{error}</p> : null}
+      {error ? (
+        <FormError
+          message={error}
+          onRetry={() => formRef.current?.requestSubmit()}
+        />
+      ) : null}
 
       <div className="flex justify-end gap-2">
         <button
@@ -156,15 +170,6 @@ function WorkshopCard({
   vehicleId: string
 }) {
   const [editing, setEditing] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [pending, startTransition] = useTransition()
-
-  function remove() {
-    startTransition(async () => {
-      const result = await deleteWorkshop(workshop.id, vehicleId)
-      if (!result.ok) setError(result.error)
-    })
-  }
 
   if (editing) {
     return (
@@ -182,7 +187,7 @@ function WorkshopCard({
 
   return (
     <li className="rounded-xl border border-border  p-4  bg-card">
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="flex flex-wrap items-center gap-2 font-medium">
             <Wrench className="size-4 text-muted-foreground" />
@@ -203,15 +208,14 @@ function WorkshopCard({
           >
             Edit
           </button>
-          <button
-            type="button"
-            onClick={remove}
-            disabled={pending}
-            aria-label={`Hapus ${workshop.name}`}
-            className="rounded-lg border border-border p-1.5 text-muted-foreground hover:bg-muted disabled:opacity-50  hover:bg-muted"
-          >
-            <Trash2 className="size-3.5" />
-          </button>
+          <ConfirmDeleteButton
+            title="Hapus bengkel ini?"
+            description={`Bengkel “${workshop.name}” akan dihapus. Kamu bisa mengurungkannya lewat tombol Urungkan.`}
+            successMessage="Bengkel dihapus."
+            label={`Hapus ${workshop.name}`}
+            onConfirm={() => deleteWorkshop(workshop.id, vehicleId)}
+            undo={(data) => restoreWorkshop(vehicleId, data as TrustedWorkshop)}
+          />
         </div>
       </div>
 
@@ -224,7 +228,7 @@ function WorkshopCard({
             className="flex items-center gap-1.5 hover:text-foreground dark:hover:text-white"
           >
             <MapPin className="size-3.5 shrink-0" />
-            <span className="truncate">{mapsUrl}</span>
+            <span className="min-w-0 break-all">{mapsUrl}</span>
           </a>
         ) : null}
         {workshop.phone_number ? (
@@ -238,8 +242,6 @@ function WorkshopCard({
         ) : null}
         {workshop.notes ? <p>{workshop.notes}</p> : null}
       </div>
-
-      {error ? <p className="mt-2 text-xs text-overdue">{error}</p> : null}
     </li>
   )
 }

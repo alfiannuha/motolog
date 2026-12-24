@@ -4,6 +4,7 @@ import { AlertTriangle, Loader2, Trash2 } from 'lucide-react'
 import { useState, useTransition } from 'react'
 
 import { deleteVehicle } from '@/actions/vehicles'
+import { FormError } from '@/components/ui/form-error'
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -47,9 +48,14 @@ export function DeleteVehicleDialog({
 
   function remove() {
     if (!unlocked) return
+    setError(null)
     startTransition(async () => {
-      const result = await deleteVehicle(vehicleId)
-      if (result && !result.ok) setError(result.error)
+      try {
+        const result = await deleteVehicle(vehicleId)
+        if (result && !result.ok) setError(result.error)
+      } catch {
+        setError('Tidak dapat terhubung. Periksa koneksi lalu coba lagi.')
+      }
     })
   }
 
@@ -104,7 +110,7 @@ export function DeleteVehicleDialog({
             />
           </div>
 
-          {error ? <p className="text-base text-overdue">{error}</p> : null}
+          {error ? <FormError message={error} onRetry={remove} /> : null}
 
           <AlertDialogFooter>
             <AlertDialogCancel disabled={pending}>Batal</AlertDialogCancel>

@@ -1,11 +1,12 @@
 'use client'
 
 import { Battery, CircleAlert, CircleCheck, Loader2, Plus, TriangleAlert } from 'lucide-react'
-import { useState, useTransition } from 'react'
+import { useRef, useState, useTransition } from 'react'
 
 import { createBatteryLog, createTireLog } from '@/actions/emergency'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { FormError } from '@/components/ui/form-error'
 import {
   Dialog,
   DialogContent,
@@ -63,7 +64,7 @@ function PressureCard({
 
   return (
     <div className="rounded-xl border border-border  p-4  bg-card">
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="font-medium">{label}</p>
           <p className="text-xs text-muted-foreground">Anjuran {recommended} psi</p>
@@ -96,6 +97,7 @@ export function HealthQuickCheck({
   const [open, setOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
+  const formRef = useRef<HTMLFormElement>(null)
 
   const latestTire = tireLogs[0]
   const latestBattery = batteryLogs[0]
@@ -144,24 +146,29 @@ export function HealthQuickCheck({
     batteryData.set('checkDate', String(tireData.get('logDate') ?? ''))
     batteryData.set('condition', interpretVoltage(batteryData.get('voltage')))
 
+    setError(null)
     startTransition(async () => {
-      const tireResult = await createTireLog(vehicleId, tireData)
-      if (!tireResult.ok) {
-        setError(tireResult.error)
-        return
+      try {
+        const tireResult = await createTireLog(vehicleId, tireData)
+        if (!tireResult.ok) {
+          setError(tireResult.error)
+          return
+        }
+        const batteryResult = await createBatteryLog(vehicleId, batteryData)
+        if (!batteryResult.ok) {
+          setError(batteryResult.error)
+          return
+        }
+        setOpen(false)
+      } catch {
+        setError('Tidak dapat terhubung. Periksa koneksi lalu coba lagi.')
       }
-      const batteryResult = await createBatteryLog(vehicleId, batteryData)
-      if (!batteryResult.ok) {
-        setError(batteryResult.error)
-        return
-      }
-      setOpen(false)
     })
   }
 
   return (
     <section className="mb-8">
-      <div className="mb-3 flex items-center justify-between">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-semibold uppercase tracking-wide text-muted-foreground">
           Ban &amp; Aki
         </h2>
@@ -170,7 +177,6 @@ export function HealthQuickCheck({
             <Button
               type="button"
               variant="outline"
-              size="sm"
               className="border-border "
             >
               <Plus className="size-3.5" />
@@ -186,7 +192,7 @@ export function HealthQuickCheck({
               <DialogTitle>Catat Ban &amp; Aki</DialogTitle>
             </DialogHeader>
 
-            <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
+            <form ref={formRef} onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
               <div className="grid flex-1 gap-4 overflow-y-auto px-4 py-4">
               <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 Tekanan Angin Ban
@@ -278,7 +284,12 @@ export function HealthQuickCheck({
                 />
               </div>
 
-              {error ? <p className="text-base text-overdue">{error}</p> : null}
+              {error ? (
+                <FormError
+                  message={error}
+                  onRetry={() => formRef.current?.requestSubmit()}
+                />
+              ) : null}
               </div>
 
               <div className="flex justify-end gap-2 border-t border-border px-4 py-3 ">
@@ -312,7 +323,7 @@ export function HealthQuickCheck({
         />
 
         <div className="rounded-xl border border-border  p-4 sm:col-span-2  bg-card">
-          <div className="flex items-start justify-between gap-2">
+          <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <p className="flex items-center gap-1.5 font-medium">
                 <Battery className="size-4 text-muted-foreground" />

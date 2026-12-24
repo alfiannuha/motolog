@@ -16,8 +16,8 @@ type MaintenanceRuleInsert =
   Database['public']['Tables']['maintenance_rules']['Insert']
 
 const createVehicleSchema = z.object({
-  name: z.string().trim().min(1, 'Nama kendaraan wajib diisi').max(100),
-  license_plate: z.string().trim().min(1, 'Plat nomor wajib diisi').max(20),
+  name: z.string().trim().min(1, 'Nama kendaraan wajib diisi').max(100, 'Nama kendaraan maksimal 100 karakter'),
+  license_plate: z.string().trim().min(1, 'Plat nomor wajib diisi').max(20, 'Plat nomor maksimal 20 karakter'),
   vehicle_type: z.enum(['motorcycle', 'car'], {
     message: 'Jenis kendaraan harus motorcycle atau car',
   }),

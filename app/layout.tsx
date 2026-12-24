@@ -3,8 +3,8 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
 import { InstallPrompt } from "@/components/pwa/install-prompt";
-import { OfflineBadge } from "@/components/pwa/offline-badge";
 import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register";
+import { StatusBanners } from "@/components/pwa/status-banners";
 import { ToastProvider } from "@/components/ui/toast";
 
 const geistSans = Geist({
@@ -40,6 +40,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  interactiveWidget: "resizes-content",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#F6F7F9" },
     { media: "(prefers-color-scheme: dark)", color: "#0B0C0F" },
@@ -55,7 +56,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="safe-top safe-bottom flex min-h-full flex-col">
         <ToastProvider>
-          <OfflineBadge />
+          <StatusBanners />
           {children}
           <InstallPrompt />
         </ToastProvider>

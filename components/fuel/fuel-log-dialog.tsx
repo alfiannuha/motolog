@@ -3,11 +3,19 @@
 import { Fuel, Loader2, MapPin, Pencil } from 'lucide-react'
 import { useRef, useState, useTransition } from 'react'
 
-import { createFuelLog, deleteFuelLog, updateFuelLog } from '@/actions/fuel'
+import {
+  createFuelLog,
+  deleteFuelLog,
+  restoreFuelLog,
+  updateFuelLog,
+} from '@/actions/fuel'
 import { fetchFuelPrices } from '@/actions/fuel-price'
 import { ConfirmDeleteButton } from '@/components/confirm-delete-button'
+import { FormError } from '@/components/ui/form-error'
+import { useToast } from '@/components/ui/toast'
 import type { FuelPrice } from '@/lib/fuel-price'
-import { parseAmountToNumber } from '@/lib/utils'
+import { enqueueOutbox, newOutboxEntry, notifyStorageCheck } from '@/lib/outbox'
+import { formatRupiah, parseAmountToNumber } from '@/lib/utils'
 import type { FuelLog } from '@/types'
 
 const fieldClass = 'field'
@@ -153,6 +161,7 @@ export function LogFuelButton({
   const [geoState, setGeoState] = useState<'idle' | 'loading' | 'ready' | 'denied'>(
     'idle',
   )
+  const toast = useToast()
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -218,11 +227,42 @@ export function LogFuelButton({
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const formData = new FormData(event.currentTarget)
+    const values = Object.fromEntries(formData)
+    setError(null)
+
+    if (!navigator.onLine) {
+      const payload = {
+        logDate: String(values.logDate ?? ''),
+        odometer: parseAmountToNumber(String(values.odometer ?? '')),
+        pricePerLiter: parseAmountToNumber(String(values.pricePerLiter ?? '')),
+        totalCost: parseAmountToNumber(String(values.totalCost ?? '')),
+        fuelType: String(values.fuelType ?? ''),
+        notes: String(values.notes ?? ''),
+        isFullTank: values.isFullTank === 'true',
+      }
+      const entry = newOutboxEntry('fuel', {
+        vehicleId,
+        label: `BBM ${payload.logDate} · ${formatRupiah(payload.totalCost)}`,
+        payload,
+      })
+      if (enqueueOutbox(entry)) {
+        toast({ message: 'Offline — catatan BBM masuk antrean (Belum tersinkron).' })
+        dialogRef.current?.close()
+      } else {
+        setError('Penyimpanan perangkat penuh. Ekspor cadangan lalu coba lagi.')
+        notifyStorageCheck()
+      }
+      return
+    }
 
     startTransition(async () => {
-      const result = await createFuelLog(vehicleId, formData)
-      if (result.ok) dialogRef.current?.close()
-      else setError(result.error)
+      try {
+        const result = await createFuelLog(vehicleId, formData)
+        if (result.ok) dialogRef.current?.close()
+        else setError(result.error)
+      } catch {
+        setError('Tidak dapat terhubung. Periksa koneksi lalu coba lagi.')
+      }
     })
   }
 
@@ -310,7 +350,12 @@ export function LogFuelButton({
             <textarea name="notes" rows={2} maxLength={2000} className={fieldClass} />
           </label>
 
-          {error ? <p className="text-base text-overdue">{error}</p> : null}
+          {error ? (
+            <FormError
+              message={error}
+              onRetry={() => formRef.current?.requestSubmit()}
+            />
+          ) : null}
           </div>
 
           <div className={footerClass}>
@@ -360,10 +405,15 @@ export function FuelRowActions({
     event.preventDefault()
     const formData = new FormData(event.currentTarget)
 
+    setError(null)
     startTransition(async () => {
-      const result = await updateFuelLog(log.id, vehicleId, formData)
-      if (result.ok) dialogRef.current?.close()
-      else setError(result.error)
+      try {
+        const result = await updateFuelLog(log.id, vehicleId, formData)
+        if (result.ok) dialogRef.current?.close()
+        else setError(result.error)
+      } catch {
+        setError('Tidak dapat terhubung. Periksa koneksi lalu coba lagi.')
+      }
     })
   }
 
@@ -381,8 +431,10 @@ export function FuelRowActions({
 
       <ConfirmDeleteButton
         title="Hapus catatan BBM ini?"
-        description={`Catatan ${log.liters} L tanggal ${log.log_date} akan dihapus permanen.`}
+        description={`Catatan ${log.liters} L tanggal ${log.log_date} akan dihapus. Kamu bisa mengurungkannya lewat tombol Urungkan.`}
+        successMessage="Catatan BBM dihapus."
         onConfirm={() => deleteFuelLog(log.id, vehicleId)}
+        undo={(data) => restoreFuelLog(vehicleId, data as FuelLog)}
       />
 
       <dialog
@@ -457,7 +509,12 @@ export function FuelRowActions({
             />
           </label>
 
-          {error ? <p className="text-base text-overdue">{error}</p> : null}
+          {error ? (
+            <FormError
+              message={error}
+              onRetry={() => formRef.current?.requestSubmit()}
+            />
+          ) : null}
           </div>
 
           <div className={footerClass}>

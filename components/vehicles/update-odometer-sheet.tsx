@@ -7,7 +7,9 @@ import { useState, useTransition } from 'react'
 import { correctVehicleOdometer, updateOdometer } from '@/actions/vehicles'
 import { BottomSheet } from '@/components/ui/bottom-sheet'
 import { Button } from '@/components/ui/button'
+import { FormError } from '@/components/ui/form-error'
 import { useToast } from '@/components/ui/toast'
+import { enqueueOutbox, newOutboxEntry, notifyStorageCheck } from '@/lib/outbox'
 import { cn, formatKm, parseAmountToNumber } from '@/lib/utils'
 
 export function UpdateOdometerSheet({
@@ -47,17 +49,36 @@ export function UpdateOdometerSheet({
       setError('Odometer harus bilangan bulat positif')
       return
     }
+    if (!navigator.onLine && !confirmSpike) {
+      const entry = newOutboxEntry('odometer', {
+        vehicleId,
+        label: `Update km ${vehicleName} · ${formatKm(number)}`,
+        payload: { odometer: number },
+      })
+      if (enqueueOutbox(entry)) {
+        toast({ message: 'Offline — update km masuk antrean (Belum tersinkron).' })
+        onOpenChange(false)
+      } else {
+        setError('Penyimpanan perangkat penuh. Ekspor cadangan lalu coba lagi.')
+        notifyStorageCheck()
+      }
+      return
+    }
     setError(null)
     startTransition(async () => {
-      const result = await updateOdometer(vehicleId, number, confirmSpike)
-      if (result.ok) {
-        toast({ message: 'Kilometer diperbarui.' })
-        onOpenChange(false)
-        router.refresh()
-      } else if (result.requiresConfirmation) {
-        setConfirm(result.error)
-      } else {
-        setError(result.error)
+      try {
+        const result = await updateOdometer(vehicleId, number, confirmSpike)
+        if (result.ok) {
+          toast({ message: 'Kilometer diperbarui.' })
+          onOpenChange(false)
+          router.refresh()
+        } else if (result.requiresConfirmation) {
+          setConfirm(result.error)
+        } else {
+          setError(result.error)
+        }
+      } catch {
+        setError('Tidak dapat terhubung. Periksa koneksi lalu coba lagi.')
       }
     })
   }
@@ -70,13 +91,17 @@ export function UpdateOdometerSheet({
     }
     setError(null)
     startTransition(async () => {
-      const result = await correctVehicleOdometer(vehicleId, number, reason)
-      if (result.ok) {
-        toast({ message: 'Odometer dikoreksi.' })
-        onOpenChange(false)
-        router.refresh()
-      } else {
-        setError(result.error)
+      try {
+        const result = await correctVehicleOdometer(vehicleId, number, reason)
+        if (result.ok) {
+          toast({ message: 'Odometer dikoreksi.' })
+          onOpenChange(false)
+          router.refresh()
+        } else {
+          setError(result.error)
+        }
+      } catch {
+        setError('Tidak dapat terhubung. Periksa koneksi lalu coba lagi.')
       }
     })
   }
@@ -201,9 +226,7 @@ export function UpdateOdometerSheet({
           </div>
 
           {error ? (
-            <p role="alert" className="text-base text-overdue">
-              {error}
-            </p>
+            <FormError message={error} onRetry={() => submitUpdate()} />
           ) : null}
 
           <button
@@ -242,9 +265,7 @@ export function UpdateOdometerSheet({
             />
           </label>
           {error ? (
-            <p role="alert" className="text-base text-overdue">
-              {error}
-            </p>
+            <FormError message={error} onRetry={submitCorrection} />
           ) : null}
           <p className="text-xs text-muted-foreground">
             Koreksi boleh menurunkan angka. Gunakan hanya saat angka salah atau
@@ -279,7 +300,7 @@ export function UpdateOdometerTrigger({
           onClick={() => setOpen(true)}
           aria-label={`Update kilometer ${vehicleName}`}
           className={cn(
-            'flex min-h-12 items-center gap-2 rounded-xl text-[40px] leading-none font-bold tabular-nums transition-opacity duration-150 hover:opacity-80',
+            'flex min-h-12 max-w-full flex-wrap items-center gap-2 break-all rounded-xl text-[40px] leading-none font-bold tabular-nums transition-opacity duration-150 hover:opacity-80',
             className,
           )}
         >

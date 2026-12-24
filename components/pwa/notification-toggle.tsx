@@ -27,8 +27,14 @@ function noopSubscribe() {
 
 export function NotificationToggle() {
   const supported = useSyncExternalStore(noopSubscribe, isPushSupported, () => false)
+  const permission = useSyncExternalStore<NotificationPermission>(
+    noopSubscribe,
+    () => Notification.permission,
+    () => 'default',
+  )
   const [subscribed, setSubscribed] = useState(false)
   const [busy, setBusy] = useState(false)
+  const denied = permission === 'denied'
 
   useEffect(() => {
     if (!supported) return
@@ -41,7 +47,7 @@ export function NotificationToggle() {
   }, [supported])
 
   async function toggle() {
-    if (!VAPID_PUBLIC_KEY || busy) return
+    if (!VAPID_PUBLIC_KEY || busy || denied) return
     setBusy(true)
     try {
       const registration = await navigator.serviceWorker.register('/sw.js')
@@ -73,13 +79,20 @@ export function NotificationToggle() {
 
   if (!supported) return null
 
+  const label = denied
+    ? 'Notifikasi diblokir — pengingat di aplikasi tetap aktif'
+    : subscribed
+      ? 'Notifikasi servis aktif'
+      : 'Aktifkan notifikasi servis'
+
   return (
     <button
       type="button"
       onClick={toggle}
-      disabled={busy || !VAPID_PUBLIC_KEY}
+      disabled={busy || !VAPID_PUBLIC_KEY || denied}
       aria-pressed={subscribed}
-      title={subscribed ? 'Matikan notifikasi servis' : 'Aktifkan notifikasi servis'}
+      aria-label={label}
+      title={label}
       className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-base font-medium hover:bg-muted disabled:opacity-50  hover:bg-muted"
     >
       {busy ? (
@@ -89,8 +102,8 @@ export function NotificationToggle() {
       ) : (
         <BellOff className="size-4" />
       )}
-      <span className="hidden sm:inline">
-        {subscribed ? 'Notifikasi aktif' : 'Aktifkan notifikasi'}
+      <span className={denied ? 'inline' : 'hidden sm:inline'}>
+        {denied ? 'Notifikasi diblokir' : label}
       </span>
     </button>
   )

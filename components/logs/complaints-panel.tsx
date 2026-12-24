@@ -1,14 +1,17 @@
 'use client'
 
-import { CheckCircle2, Loader2, Plus, RotateCcw, Trash2 } from 'lucide-react'
-import { useState, useTransition } from 'react'
+import { CheckCircle2, Loader2, Plus, RotateCcw } from 'lucide-react'
+import { useRef, useState, useTransition } from 'react'
 
 import {
   createComplaint,
   deleteComplaint,
+  restoreComplaint,
   setComplaintResolved,
 } from '@/actions/complaints'
+import { ConfirmDeleteButton } from '@/components/confirm-delete-button'
 import { Badge } from '@/components/ui/badge'
+import { FormError } from '@/components/ui/form-error'
 import { categoryLabel, severityMeta, SYMPTOM_CATEGORIES } from '@/lib/checklist'
 import type { VehicleComplaint } from '@/types'
 
@@ -25,7 +28,7 @@ export function ComplaintsPanel({
 
   return (
     <section>
-      <div className="mb-3 flex items-center justify-between">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-semibold uppercase tracking-wide text-muted-foreground">
           Keluhan Kendaraan
         </h2>
@@ -77,19 +80,26 @@ function AddComplaintForm({
 }) {
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
+  const formRef = useRef<HTMLFormElement>(null)
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const formData = new FormData(event.currentTarget)
+    setError(null)
     startTransition(async () => {
-      const result = await createComplaint(vehicleId, formData)
-      if (result.ok) onDone()
-      else setError(result.error)
+      try {
+        const result = await createComplaint(vehicleId, formData)
+        if (result.ok) onDone()
+        else setError(result.error)
+      } catch {
+        setError('Tidak dapat terhubung. Periksa koneksi lalu coba lagi.')
+      }
     })
   }
 
   return (
     <form
+      ref={formRef}
       onSubmit={submit}
       className="grid grid-cols-1 gap-3 rounded-xl border border-border  p-4  bg-card"
     >
@@ -126,7 +136,12 @@ function AddComplaintForm({
         </label>
       </div>
 
-      {error ? <p className="text-base text-overdue">{error}</p> : null}
+      {error ? (
+        <FormError
+          message={error}
+          onRetry={() => formRef.current?.requestSubmit()}
+        />
+      ) : null}
 
       <div className="flex justify-end gap-2">
         <button
@@ -162,22 +177,20 @@ function ComplaintCard({
   const resolved = Boolean(complaint.is_resolved)
 
   function toggle() {
+    setError(null)
     startTransition(async () => {
-      const result = await setComplaintResolved(complaint.id, vehicleId, !resolved)
-      if (!result.ok) setError(result.error)
-    })
-  }
-
-  function remove() {
-    startTransition(async () => {
-      const result = await deleteComplaint(complaint.id, vehicleId)
-      if (!result.ok) setError(result.error)
+      try {
+        const result = await setComplaintResolved(complaint.id, vehicleId, !resolved)
+        if (!result.ok) setError(result.error)
+      } catch {
+        setError('Tidak dapat terhubung. Periksa koneksi lalu coba lagi.')
+      }
     })
   }
 
   return (
     <div className="rounded-xl border border-border  p-4  bg-card">
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className={`font-medium ${resolved ? 'text-muted-foreground line-through' : ''}`}>
             {complaint.title}
@@ -211,15 +224,14 @@ function ComplaintCard({
               <CheckCircle2 className="size-3.5" />
             )}
           </button>
-          <button
-            type="button"
-            onClick={remove}
-            disabled={pending}
-            aria-label="Hapus keluhan"
-            className="rounded-lg border border-border p-1.5 text-muted-foreground hover:bg-muted disabled:opacity-50  hover:bg-muted"
-          >
-            <Trash2 className="size-3.5" />
-          </button>
+          <ConfirmDeleteButton
+            title="Hapus keluhan ini?"
+            description={`Keluhan “${complaint.title}” akan dihapus. Kamu bisa mengurungkannya lewat tombol Urungkan.`}
+            successMessage="Keluhan dihapus."
+            label="Hapus keluhan"
+            onConfirm={() => deleteComplaint(complaint.id, vehicleId)}
+            undo={(data) => restoreComplaint(vehicleId, data as VehicleComplaint)}
+          />
         </div>
       </div>
 

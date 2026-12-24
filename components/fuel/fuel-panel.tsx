@@ -55,7 +55,7 @@ export function FuelPanel({
 
   return (
     <div className="grid grid-cols-1 gap-6">
-      <section className="min-w-0 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <section className="min-w-0 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard
           icon={Gauge}
           label="Rata-rata"
@@ -104,9 +104,9 @@ export function FuelPanel({
                 key={log.id}
                 className="rounded-xl border border-border  p-4  bg-card"
               >
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="flex items-center gap-2 font-medium">
+                    <p className="flex flex-wrap items-center gap-2 font-medium">
                       {new Date(`${log.log_date}T00:00:00`).toLocaleDateString('id-ID', {
                         day: 'numeric',
                         month: 'short',

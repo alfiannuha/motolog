@@ -34,6 +34,24 @@ export default async function VehicleSettingsPage({
       <VehicleTabs vehicleId={vehicle.id} active="settings" />
 
       <div className="grid grid-cols-1 gap-6">
+        <section className="rounded-2xl border border-border bg-card p-5">
+          <h2 className="font-semibold">Cadangan data</h2>
+          <p className="mt-1 text-base text-muted-foreground">
+            Simpan semua catatan kendaraan sebagai file JSON. Ekspor ini juga
+            dianjurkan saat penyimpanan perangkat hampir penuh.
+          </p>
+          <a
+            href="/api/backup"
+            download
+            className="mt-4 inline-flex min-h-12 items-center justify-center rounded-xl bg-primary px-4 py-2.5 text-base font-medium text-primary-foreground hover:opacity-90"
+          >
+            Ekspor cadangan (JSON)
+          </a>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Foto nota dan impor cadangan menyusul di pembaruan berikutnya.
+          </p>
+        </section>
+
         <DeleteVehicleDialog
           vehicleId={vehicle.id}
           vehicleName={vehicle.name}

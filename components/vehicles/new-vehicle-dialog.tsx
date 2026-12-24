@@ -4,6 +4,7 @@ import { Loader2, Plus } from 'lucide-react'
 import { useRef, useState, useTransition } from 'react'
 
 import { createVehicle } from '@/actions/vehicles'
+import { FormError } from '@/components/ui/form-error'
 
 const fieldClass = 'field'
 
@@ -28,16 +29,21 @@ export function NewVehicleDialog() {
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const formData = new FormData(event.currentTarget)
+    setError(null)
     startTransition(async () => {
-      const result = await createVehicle(formData)
-      if (result.ok) {
-        formRef.current?.reset()
-        setVehicleType('motorcycle')
-        setTransmissionType('matic')
-        setError(null)
-        dialogRef.current?.close()
-      } else {
-        setError(result.error)
+      try {
+        const result = await createVehicle(formData)
+        if (result.ok) {
+          formRef.current?.reset()
+          setVehicleType('motorcycle')
+          setTransmissionType('matic')
+          setError(null)
+          dialogRef.current?.close()
+        } else {
+          setError(result.error)
+        }
+      } catch {
+        setError('Tidak dapat terhubung. Periksa koneksi lalu coba lagi.')
       }
     })
   }
@@ -149,7 +155,12 @@ export function NewVehicleDialog() {
             />
           </label>
 
-          {error ? <p className="text-base text-overdue">{error}</p> : null}
+          {error ? (
+            <FormError
+              message={error}
+              onRetry={() => formRef.current?.requestSubmit()}
+            />
+          ) : null}
           </div>
 
           <div className={footerClass}>

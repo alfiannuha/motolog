@@ -1,6 +1,7 @@
 'use client'
 
 import { Loader2, Trash2 } from 'lucide-react'
+import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 
 import {
@@ -13,20 +14,31 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
+import { useToast } from '@/components/ui/toast'
+
+type SimpleResult<T> =
+  | { ok: true; data: T }
+  | { ok: false; error: string; requiresConfirmation?: boolean }
 
 export function ConfirmDeleteButton({
   title,
   description,
   onConfirm,
+  undo,
+  successMessage = 'Data dihapus.',
   label = 'Hapus',
   className,
 }: {
   title: string
   description: string
-  onConfirm: () => Promise<{ ok: boolean; error?: string }>
+  onConfirm: () => Promise<SimpleResult<unknown>>
+  undo?: (data: unknown) => Promise<SimpleResult<unknown>>
+  successMessage?: string
   label?: string
   className?: string
 }) {
+  const toast = useToast()
+  const router = useRouter()
   const [open, setOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
@@ -39,9 +51,41 @@ export function ConfirmDeleteButton({
 
   function confirm() {
     startTransition(async () => {
-      const result = await onConfirm()
-      if (result.ok) setOpen(false)
-      else setError(result.error ?? 'Gagal menghapus data')
+      try {
+        const result = await onConfirm()
+        if (!result.ok) {
+          setError(result.error ?? 'Gagal menghapus data')
+          return
+        }
+        setOpen(false)
+        router.refresh()
+        toast({
+          message: successMessage,
+          action: undo
+            ? {
+                label: 'Urungkan',
+                onClick: async () => {
+                  try {
+                    const restored = await undo(result.data)
+                    if (restored.ok) {
+                      toast({ message: 'Penghapusan dibatalkan.' })
+                      router.refresh()
+                    } else {
+                      toast({ message: restored.error, kind: 'error' })
+                    }
+                  } catch {
+                    toast({
+                      message: 'Tidak dapat terhubung. Coba lagi.',
+                      kind: 'error',
+                    })
+                  }
+                },
+              }
+            : undefined,
+        })
+      } catch {
+        setError('Tidak dapat terhubung. Periksa koneksi lalu coba lagi.')
+      }
     })
   }
 

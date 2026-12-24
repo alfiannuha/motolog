@@ -5,11 +5,20 @@ import { useRef, useState, useTransition } from 'react'
 
 import {
   deleteMaintenanceLog,
+  restoreMaintenanceLog,
   updateMaintenanceLog,
 } from '@/actions/maintenance'
+import type { MaintenanceLogSnapshot } from '@/actions/maintenance'
 import { ConfirmDeleteButton } from '@/components/confirm-delete-button'
 import { Badge } from '@/components/ui/badge'
+import { FormError } from '@/components/ui/form-error'
 import { useToast } from '@/components/ui/toast'
+import {
+  HISTORY_PAGE_SIZE,
+  filterHistory,
+  historyYears,
+  paginateHistory,
+} from '@/lib/history'
 import { formatDate, formatKm, formatRupiah, parseAmountToNumber } from '@/lib/utils'
 import type { MaintenanceLogWithItems, PartStatus } from '@/types'
 
@@ -83,6 +92,8 @@ export function ServiceHistory({
 }) {
   const [preview, setPreview] = useState<string | null>(null)
   const [filter, setFilter] = useState<HistoryFilter>('all')
+  const [year, setYear] = useState<number | 'all'>('all')
+  const [visibleCount, setVisibleCount] = useState(HISTORY_PAGE_SIZE)
   const previewRef = useRef<HTMLDialogElement>(null)
 
   function openPreview(url: string) {
@@ -100,15 +111,12 @@ export function ServiceHistory({
     )
   }
 
-  const filtered =
-    filter === 'all'
-      ? logs
-      : logs.filter((log) =>
-          log.maintenance_log_items.some((item) => item.item_type === filter),
-        )
+  const years = historyYears(logs)
+  const filtered = filterHistory(logs, { type: filter, year })
+  const { visible, remaining } = paginateHistory(filtered, visibleCount)
 
   const groups: { label: string; logs: MaintenanceLogWithItems[] }[] = []
-  for (const log of filtered) {
+  for (const log of visible) {
     const label = monthLabel(log.service_date)
     const current = groups[groups.length - 1]
     if (current && current.label === label) current.logs.push(log)
@@ -118,29 +126,54 @@ export function ServiceHistory({
   return (
     <>
       {withFilters ? (
-        <div
-          role="group"
-          aria-label="Filter jenis riwayat"
-          className="mb-4 flex flex-wrap gap-2"
-        >
-          {FILTERS.map((item) => {
-            const active = filter === item.key
-            return (
-              <button
-                key={item.key}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setFilter(item.key)}
-                className={`min-h-12 rounded-xl border px-4 py-2 text-base font-medium transition-colors duration-150 ${
-                  active
-                    ? 'border-primary bg-primary/15 text-foreground'
-                    : 'border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground'
-                }`}
-              >
-                {item.label}
-              </button>
-            )
-          })}
+        <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto] sm:items-center">
+          <div
+            role="group"
+            aria-label="Filter jenis riwayat"
+            className="flex flex-wrap gap-2"
+          >
+            {FILTERS.map((item) => {
+              const active = filter === item.key
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    setFilter(item.key)
+                    setVisibleCount(HISTORY_PAGE_SIZE)
+                  }}
+                  className={`min-h-12 rounded-xl border px-4 py-2 text-base font-medium transition-colors duration-150 ${
+                    active
+                      ? 'border-primary bg-primary/15 text-foreground'
+                      : 'border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              )
+            })}
+          </div>
+          <label className="flex items-center gap-2 text-base text-muted-foreground">
+            <span className="sr-only">Filter tahun riwayat</span>
+            <select
+              aria-label="Filter tahun riwayat"
+              value={year}
+              onChange={(event) => {
+                const next = event.target.value
+                setYear(next === 'all' ? 'all' : Number(next))
+                setVisibleCount(HISTORY_PAGE_SIZE)
+              }}
+              className="field w-auto px-3"
+            >
+              <option value="all">Semua tahun</option>
+              {years.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
       ) : null}
 
@@ -155,7 +188,7 @@ export function ServiceHistory({
               <h3 className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                 {group.label}
               </h3>
-              <ul className="grid grid-cols-1 gap-3">
+              <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {group.logs.map((log) => (
                   <li key={log.id}>
                     <details className="group overflow-hidden rounded-2xl border border-border bg-card">
@@ -182,11 +215,11 @@ export function ServiceHistory({
                               key={item.id}
                               className="flex items-center justify-between gap-3 text-base"
                             >
-                              <span className="flex min-w-0 items-center gap-2">
+                              <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                                 <Badge className="rounded bg-muted px-1.5 text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
                                   {item.item_type === 'part' ? 'Part' : 'Jasa'}
                                 </Badge>
-                                <span className="truncate">{item.item_name}</span>
+                                <span className="min-w-0 break-words">{item.item_name}</span>
                               </span>
                               <span className="shrink-0 text-muted-foreground">
                                 {formatRupiah(item.cost)}
@@ -201,7 +234,7 @@ export function ServiceHistory({
                           </p>
                         ) : null}
 
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           {log.receipt_image_url ? (
                             <button
                               type="button"
@@ -221,6 +254,15 @@ export function ServiceHistory({
               </ul>
             </section>
           ))}
+          {remaining > 0 ? (
+            <button
+              type="button"
+              onClick={() => setVisibleCount((count) => count + HISTORY_PAGE_SIZE)}
+              className="mx-auto min-h-12 rounded-xl border border-border px-4 py-2 text-base font-medium hover:bg-muted"
+            >
+              Muat {Math.min(remaining, HISTORY_PAGE_SIZE)} catatan lagi ({remaining} tersisa)
+            </button>
+          ) : null}
         </div>
       )}
 
@@ -330,14 +372,18 @@ function ServiceRowActions({
   function save(formData: FormData) {
     setError(null)
     startTransition(async () => {
-      const result = await updateMaintenanceLog(log.id, vehicleId, formData)
-      if (result.ok) {
-        toast({ message: 'Servis diperbarui.' })
-        dialogRef.current?.close()
-      } else if (result.requiresConfirmation) {
-        setConfirm(result.error)
-      } else {
-        setError(result.error)
+      try {
+        const result = await updateMaintenanceLog(log.id, vehicleId, formData)
+        if (result.ok) {
+          toast({ message: 'Servis diperbarui.' })
+          dialogRef.current?.close()
+        } else if (result.requiresConfirmation) {
+          setConfirm(result.error)
+        } else {
+          setError(result.error)
+        }
+      } catch {
+        setError('Tidak dapat terhubung. Periksa koneksi lalu coba lagi.')
       }
     })
   }
@@ -368,8 +414,10 @@ function ServiceRowActions({
 
       <ConfirmDeleteButton
         title="Hapus catatan servis ini?"
-        description={`Servis ${formatDate(log.service_date)} sebesar ${formatRupiah(log.total_cost)} akan dihapus permanen, termasuk foto nota.`}
+        description={`Servis ${formatDate(log.service_date)} sebesar ${formatRupiah(log.total_cost)} akan dihapus. Kamu bisa mengurungkannya lewat tombol Urungkan.`}
+        successMessage="Catatan servis dihapus."
         onConfirm={() => deleteMaintenanceLog(log.id, vehicleId)}
+        undo={(data) => restoreMaintenanceLog(vehicleId, data as MaintenanceLogSnapshot)}
       />
 
       <dialog
@@ -534,9 +582,10 @@ function ServiceRowActions({
               <p className="rounded-xl bg-due/15 px-3 py-2 text-base text-due">{confirm}</p>
             ) : null}
             {error ? (
-              <p role="alert" className="text-base text-overdue">
-                {error}
-              </p>
+              <FormError
+                message={error}
+                onRetry={() => formRef.current?.requestSubmit()}
+              />
             ) : null}
           </div>
 

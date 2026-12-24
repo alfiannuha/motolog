@@ -27,7 +27,7 @@ const tireLogSchema = z.object({
   treadCondition: z.enum(TREAD_CONDITIONS).default('good'),
   notes: z.preprocess(
     emptyToNull,
-    z.string().trim().max(2000, 'Catatan terlalu panjang').nullable(),
+    z.string().trim().max(2000, 'Catatan maksimal 2000 karakter').nullable(),
   ),
 })
 
@@ -44,7 +44,7 @@ const batteryLogSchema = z.object({
   condition: z.enum(BATTERY_CONDITIONS).default('healthy'),
   notes: z.preprocess(
     emptyToNull,
-    z.string().trim().max(2000, 'Catatan terlalu panjang').nullable(),
+    z.string().trim().max(2000, 'Catatan maksimal 2000 karakter').nullable(),
   ),
 })
 

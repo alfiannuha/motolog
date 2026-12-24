@@ -4,6 +4,7 @@ import { Droplet, Loader2, Pencil, Settings2 } from 'lucide-react'
 import { useRef, useState, useTransition } from 'react'
 
 import { upsertVehicleSpec } from '@/actions/specs'
+import { FormError } from '@/components/ui/form-error'
 import type { VehicleSpec } from '@/types'
 
 const fieldClass = 'field'
@@ -82,6 +83,7 @@ export function SpecsPanel({
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const formRef = useRef<HTMLFormElement>(null)
 
   const values = toValues(spec)
   const filled = FIELDS.filter((field) => values[field.name])
@@ -89,13 +91,18 @@ export function SpecsPanel({
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const formData = new FormData(event.currentTarget)
+    setError(null)
     startTransition(async () => {
-      const result = await upsertVehicleSpec(vehicleId, formData)
-      if (result.ok) {
-        dialogRef.current?.close()
-        setError(null)
-      } else {
-        setError(result.error)
+      try {
+        const result = await upsertVehicleSpec(vehicleId, formData)
+        if (result.ok) {
+          dialogRef.current?.close()
+          setError(null)
+        } else {
+          setError(result.error)
+        }
+      } catch {
+        setError('Tidak dapat terhubung. Periksa koneksi lalu coba lagi.')
       }
     })
   }
@@ -103,7 +110,7 @@ export function SpecsPanel({
   return (
     <section className="min-w-0">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-1.5 text-base font-semibold uppercase tracking-wide text-muted-foreground">
+        <h2 className="flex min-w-0 flex-wrap items-center gap-1.5 text-base font-semibold break-words uppercase tracking-wide text-muted-foreground">
           <Settings2 className="size-3.5 shrink-0" />
           Spesifikasi Kendaraan
         </h2>
@@ -113,20 +120,20 @@ export function SpecsPanel({
             setError(null)
             dialogRef.current?.showModal()
           }}
-          className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted"
+          className="flex max-w-full items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted"
         >
-          <Pencil className="size-3.5" />
+          <Pencil className="size-3.5 shrink-0" />
           {filled.length > 0 ? 'Edit' : 'Isi Spesifikasi'}
         </button>
       </div>
 
       {filled.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-border p-6 text-center text-base text-muted-foreground ">
+        <p className="rounded-xl border border-dashed border-border p-4 text-center text-base break-words text-muted-foreground sm:p-6">
           Belum ada spesifikasi. Simpan oli, busi, ban, aki, dan coolant yang
           direkomendasikan pabrik.
         </p>
       ) : (
-        <dl className="grid grid-cols-2 gap-3">
+        <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {filled.map((field) => (
             <div
               key={field.name}
@@ -156,7 +163,7 @@ export function SpecsPanel({
           </p>
         </div>
 
-        <form onSubmit={submit} className={formClass}>
+        <form ref={formRef} onSubmit={submit} className={formClass}>
           <div className={bodyClass}>
             {FIELDS.map((field) => (
               <label key={field.name} className="grid grid-cols-1 gap-1 text-base">
@@ -183,7 +190,12 @@ export function SpecsPanel({
               />
             </label>
 
-            {error ? <p className="text-base text-overdue">{error}</p> : null}
+            {error ? (
+              <FormError
+                message={error}
+                onRetry={() => formRef.current?.requestSubmit()}
+              />
+            ) : null}
           </div>
 
           <div className={footerClass}>

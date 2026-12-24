@@ -17,7 +17,11 @@ const CATEGORIES = [
 const SEVERITIES = ['low', 'medium', 'high'] as const
 
 const complaintSchema = z.object({
-  title: z.string().trim().min(1, 'Judul keluhan wajib diisi').max(150),
+  title: z
+    .string()
+    .trim()
+    .min(1, 'Judul keluhan wajib diisi')
+    .max(150, 'Judul keluhan maksimal 150 karakter'),
   symptomCategory: z.enum(CATEGORIES).default('other'),
   severity: z.enum(SEVERITIES).default('medium'),
 })
@@ -101,20 +105,52 @@ export async function setComplaintResolved(
   return { ok: true, data }
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 export async function deleteComplaint(
   complaintId: string,
   vehicleId: string,
-): Promise<ActionResult> {
+): Promise<ActionResult<VehicleComplaint>> {
   if (!complaintId || !vehicleId) {
     return { ok: false, error: 'Data keluhan tidak valid' }
   }
 
   const supabase = await createServerClient()
+  const { data: existing, error: fetchError } = await supabase
+    .from('vehicle_complaints')
+    .select('*')
+    .eq('id', complaintId)
+    .eq('vehicle_id', vehicleId)
+    .maybeSingle()
+
+  if (fetchError) return { ok: false, error: fetchError.message }
+  if (!existing) return { ok: false, error: 'Keluhan tidak ditemukan' }
+
   const { error } = await supabase
     .from('vehicle_complaints')
     .delete()
     .eq('id', complaintId)
     .eq('vehicle_id', vehicleId)
+
+  if (error) return { ok: false, error: error.message }
+
+  revalidateVehicle(vehicleId)
+  return { ok: true, data: existing }
+}
+
+export async function restoreComplaint(
+  vehicleId: string,
+  complaint: VehicleComplaint,
+): Promise<ActionResult> {
+  if (!vehicleId || !complaint || !UUID_RE.test(complaint.id)) {
+    return { ok: false, error: 'Data pemulihan tidak valid' }
+  }
+
+  const supabase = await createServerClient()
+  const { error } = await supabase.from('vehicle_complaints').insert({
+    ...complaint,
+    vehicle_id: vehicleId,
+  })
 
   if (error) return { ok: false, error: error.message }
 

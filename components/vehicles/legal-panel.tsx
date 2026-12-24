@@ -5,6 +5,7 @@ import { useRef, useState, useTransition } from 'react'
 
 import { updateVehicleLegal } from '@/actions/vehicles'
 import { Badge } from '@/components/ui/badge'
+import { FormError } from '@/components/ui/form-error'
 import { getLegalStatus } from '@/lib/prediction'
 import type { HealthStatus, Vehicle } from '@/types'
 
@@ -59,7 +60,7 @@ function LegalCard({
 
   return (
     <div className="rounded-xl border border-border  p-4  bg-card">
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
           <Icon className="size-3.5" />
           {label}
@@ -88,6 +89,7 @@ export function LegalPanel({ vehicle }: { vehicle: Vehicle }) {
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const formRef = useRef<HTMLFormElement>(null)
 
   function show() {
     setError(null)
@@ -98,34 +100,39 @@ export function LegalPanel({ vehicle }: { vehicle: Vehicle }) {
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const formData = new FormData(event.currentTarget)
+    setError(null)
     startTransition(async () => {
-      const result = await updateVehicleLegal(vehicle.id, formData)
-      if (result.ok) {
-        dialogRef.current?.close()
-        setOpen(false)
-      } else {
-        setError(result.error)
+      try {
+        const result = await updateVehicleLegal(vehicle.id, formData)
+        if (result.ok) {
+          dialogRef.current?.close()
+          setOpen(false)
+        } else {
+          setError(result.error)
+        }
+      } catch {
+        setError('Tidak dapat terhubung. Periksa koneksi lalu coba lagi.')
       }
     })
   }
 
   return (
     <section className="mb-8">
-      <div className="mb-3 flex items-center justify-between">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-semibold uppercase tracking-wide text-muted-foreground">
           Pajak & Legalitas
         </h2>
         <button
           type="button"
           onClick={show}
-          className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted"
+          className="flex max-w-full items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted"
         >
           <Pencil className="size-3.5" />
           Atur
         </button>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <LegalCard
           icon={CalendarClock}
           label="Pajak Tahunan"
@@ -145,7 +152,7 @@ export function LegalPanel({ vehicle }: { vehicle: Vehicle }) {
       >
         <h2 className="text-lg font-semibold">Pajak & Legalitas</h2>
         {open ? (
-          <form onSubmit={submit} className="mt-4 grid grid-cols-1 gap-3">
+          <form ref={formRef} onSubmit={submit} className="mt-4 grid grid-cols-1 gap-3">
             <label className="grid grid-cols-1 gap-1 text-base">
               Jatuh tempo pajak tahunan (PKB)
               <input
@@ -166,7 +173,12 @@ export function LegalPanel({ vehicle }: { vehicle: Vehicle }) {
               />
             </label>
 
-            {error ? <p className="text-base text-overdue">{error}</p> : null}
+            {error ? (
+              <FormError
+                message={error}
+                onRetry={() => formRef.current?.requestSubmit()}
+              />
+            ) : null}
 
             <div className="mt-2 flex justify-end gap-2">
               <button

@@ -48,7 +48,7 @@ export function VehicleHeader({
           />
         </div>
       ) : (
-        <p className="mt-3 flex items-center gap-2 text-[40px] leading-none font-bold tabular-nums">
+        <p className="mt-3 flex flex-wrap items-center gap-2 break-all text-[40px] leading-none font-bold tabular-nums">
           <Gauge className="size-7 shrink-0 text-muted-foreground" aria-hidden="true" />
           {formatKm(vehicle.current_odometer)}
         </p>

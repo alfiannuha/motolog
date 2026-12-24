@@ -53,7 +53,7 @@ export function PreServiceBriefPanel({
               Brief siap tunjukkan ke mekanik sebelum pengerjaan.
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button
               type="button"
               onClick={copyBrief}
@@ -89,17 +89,19 @@ export function PreServiceBriefPanel({
             {brief.parts.map((item) => (
               <li
                 key={item.partName}
-                className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2 "
+                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border px-3 py-2 "
               >
-                <span className="flex min-w-0 items-center gap-2">
+                <span className="flex min-w-0 flex-1 items-center gap-2">
                   <input
                     type="checkbox"
                     aria-label={item.partName}
                     className="size-4 shrink-0"
                   />
-                  <span className="truncate text-base font-medium">{item.partName}</span>
+                  <span className="min-w-0 break-words text-base font-medium">
+                    {item.partName}
+                  </span>
                 </span>
-                <span className="flex shrink-0 items-center gap-2">
+                <span className="flex flex-wrap items-center gap-2">
                   <span className="text-xs text-muted-foreground">
                     {remaining(item.remainingKm, item.remainingDays)}
                   </span>

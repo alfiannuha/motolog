@@ -10,7 +10,7 @@ const emptyToNull = (value: unknown) =>
   typeof value === 'string' && value.trim() === '' ? null : value
 
 const optionalText = (max: number) =>
-  z.preprocess(emptyToNull, z.string().trim().max(max).nullable())
+  z.preprocess(emptyToNull, z.string().trim().max(max, `Maksimal ${max} karakter`).nullable())
 
 const specSchema = z.object({
   engineOilSpec: optionalText(100),
