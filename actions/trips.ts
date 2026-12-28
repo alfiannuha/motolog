@@ -49,15 +49,33 @@ function withVehicle(row: TripRowWithVehicle): TripWithVehicle {
   }
 }
 
-export async function getTrips(): Promise<TripWithVehicle[]> {
+function isMissingTripTable(error: { code?: string; message?: string }): boolean {
+  return (
+    error.code === 'PGRST205' ||
+    error.code === '42P01' ||
+    Boolean(error.message?.includes("Could not find the table 'public.trips'")) ||
+    Boolean(error.message?.includes('relation "public.trips" does not exist'))
+  )
+}
+
+export async function getTripsState(): Promise<{
+  trips: TripWithVehicle[]
+  ready: boolean
+}> {
   const supabase = await createServerClient()
   const { data, error } = await supabase
     .from('trips')
     .select('*, vehicles(id, name, license_plate, vehicle_type)')
     .order('started_at', { ascending: false })
 
-  if (error) throw new Error(error.message)
-  return (data ?? []).map((row) => withVehicle(row as TripRowWithVehicle))
+  if (error) {
+    if (isMissingTripTable(error)) return { trips: [], ready: false }
+    throw new Error(error.message)
+  }
+  return {
+    trips: (data ?? []).map((row) => withVehicle(row as TripRowWithVehicle)),
+    ready: true,
+  }
 }
 
 export async function getTrip(tripId: string): Promise<TripWithVehicle | null> {
@@ -70,7 +88,10 @@ export async function getTrip(tripId: string): Promise<TripWithVehicle | null> {
     .eq('id', tripId)
     .maybeSingle()
 
-  if (error) throw new Error(error.message)
+  if (error) {
+    if (isMissingTripTable(error)) return null
+    throw new Error(error.message)
+  }
   if (!data) return null
   return withVehicle(data as TripRowWithVehicle)
 }
@@ -124,7 +145,16 @@ export async function saveTrip(
     .select()
     .single()
 
-  if (error) return { ok: false, error: error.message }
+  if (error) {
+    if (isMissingTripTable(error)) {
+      return {
+        ok: false,
+        error:
+          'Fitur perjalanan belum siap. Jalankan migrasi database add_trips.sql di Supabase.',
+      }
+    }
+    return { ok: false, error: error.message }
+  }
 
   // Trip distance adds to the estimated odometer; a manual speedometer entry
   // resets estimated_odometer to null so current_odometer wins.

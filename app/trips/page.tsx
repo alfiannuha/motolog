@@ -2,7 +2,7 @@ import { ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
 import { connection } from 'next/server'
 
-import { getTrips } from '@/actions/trips'
+import { getTripsState } from '@/actions/trips'
 import { getVehicles } from '@/actions/vehicles'
 import { TripList } from '@/components/trips/trip-list'
 import { TripRecorder } from '@/components/trips/trip-recorder'
@@ -12,7 +12,11 @@ import { GarageIllustration } from '@/components/illustrations/moto-illustration
 
 export default async function TripsPage() {
   await connection()
-  const [vehicles, trips] = await Promise.all([getVehicles(), getTrips()])
+  const [vehicles, tripData] = await Promise.all([
+    getVehicles(),
+    getTripsState(),
+  ])
+  const { trips, ready } = tripData
 
   const backLink = (
     <Link
@@ -53,14 +57,25 @@ export default async function TripsPage() {
         </p>
       </header>
 
-      <TripRecorder
-        vehicles={vehicles.map((vehicle) => ({
-          id: vehicle.id,
-          name: vehicle.name,
-          current_odometer: vehicle.current_odometer,
-          estimated_odometer: vehicle.estimated_odometer ?? null,
-        }))}
-      />
+      {ready ? (
+        <TripRecorder
+          vehicles={vehicles.map((vehicle) => ({
+            id: vehicle.id,
+            name: vehicle.name,
+            current_odometer: vehicle.current_odometer,
+            estimated_odometer: vehicle.estimated_odometer ?? null,
+          }))}
+        />
+      ) : (
+        <section className="mb-8 rounded-2xl border border-due/40 bg-due/10 p-4 text-sm text-due">
+          <p className="font-semibold">Database perjalanan belum siap</p>
+          <p className="mt-1">
+            Jalankan file migrasi{' '}
+            <code className="font-mono text-xs">supabase/migrations/add_trips.sql</code>{' '}
+            di SQL Editor Supabase, lalu muat ulang halaman ini.
+          </p>
+        </section>
+      )}
 
       <TripList trips={trips} />
     </main>
