@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../api.dart';
-import 'home_screen.dart';
+import '../main.dart';
 
 class PinScreen extends StatefulWidget {
   const PinScreen({super.key});
@@ -28,7 +28,7 @@ class _PinScreenState extends State<PinScreen> {
       await api.saveToken(token);
       if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const HomeScreen()),
+        MaterialPageRoute(builder: (_) => const RootShell()),
         (_) => false,
       );
     } on ApiException catch (error) {

@@ -19,11 +19,11 @@ Color statusColor(BuildContext context, String status) {
   final dark = Theme.of(context).brightness == Brightness.dark;
   switch (status) {
     case 'critical':
-      return dark ? const Color(0xFFFF8A80) : const Color(0xFFB91C1C);
+      return dark ? const Color(0xFFFF6961) : const Color(0xFFB91C1C);
     case 'warning':
-      return dark ? const Color(0xFFFFC266) : const Color(0xFF92610A);
+      return dark ? const Color(0xFFFFB340) : const Color(0xFF92610A);
     case 'healthy':
-      return dark ? const Color(0xFF6EE7A8) : const Color(0xFF047857);
+      return dark ? const Color(0xFF30D158) : const Color(0xFF047857);
     default:
       return Theme.of(context).colorScheme.onSurfaceVariant;
   }

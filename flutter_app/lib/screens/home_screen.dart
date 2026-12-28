@@ -5,7 +5,6 @@ import '../logic/format.dart';
 import '../main.dart';
 import '../models.dart';
 import '../ui.dart';
-import 'trips_screen.dart';
 import 'vehicle_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -81,16 +80,6 @@ class _HomeScreenState extends State<HomeScreen> {
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
         actions: [
-          IconButton(
-            tooltip: 'Perjalanan',
-            icon: const Icon(Icons.route),
-            onPressed: () async {
-              await Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const TripsScreen()),
-              );
-              _load();
-            },
-          ),
           PopupMenuButton<String>(
             onSelected: (value) {
               if (value == 'logout') _logout();
@@ -156,7 +145,7 @@ class _HomeScreenState extends State<HomeScreen> {
         final vehicle = vehicles[index];
         return Card(
           child: InkWell(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(20),
             onTap: () async {
               await Navigator.of(context).push(
                 MaterialPageRoute(
