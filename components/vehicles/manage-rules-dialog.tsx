@@ -41,7 +41,7 @@ function RuleRow({ vehicleId, part }: { vehicleId: string; part: PartStatus }) {
     <form
       ref={formRef}
       onSubmit={save}
-      className="grid grid-cols-[1fr_auto] gap-2 rounded-lg border border-border p-3 "
+      className="grid grid-cols-2 gap-2 rounded-lg border border-border p-3 "
     >
       <input
         name="partName"
@@ -50,29 +50,29 @@ function RuleRow({ vehicleId, part }: { vehicleId: string; part: PartStatus }) {
         required
         className={`${fieldClass} col-span-2`}
       />
-      <div className="col-span-2 flex items-end gap-2">
-        <label className="grid flex-1 gap-1 text-xs text-muted-foreground">
-          Interval (km)
-          <input
-            name="intervalKm"
-            type="text"
-            inputMode="numeric"
-            defaultValue={part.intervalKm ?? ''}
-            placeholder="—"
-            className={fieldClass}
-          />
-        </label>
-        <label className="grid flex-1 gap-1 text-xs text-muted-foreground">
-          Interval (bulan)
-          <input
-            name="intervalMonths"
-            type="text"
-            inputMode="numeric"
-            defaultValue={part.intervalMonths ?? ''}
-            placeholder="—"
-            className={fieldClass}
-          />
-        </label>
+      <label className="grid min-w-0 grid-cols-1 gap-1 text-xs text-muted-foreground">
+        Interval (km)
+        <input
+          name="intervalKm"
+          type="text"
+          inputMode="numeric"
+          defaultValue={part.intervalKm ?? ''}
+          placeholder="—"
+          className={fieldClass}
+        />
+      </label>
+      <label className="grid min-w-0 grid-cols-1 gap-1 text-xs text-muted-foreground">
+        Interval (bulan)
+        <input
+          name="intervalMonths"
+          type="text"
+          inputMode="numeric"
+          defaultValue={part.intervalMonths ?? ''}
+          placeholder="—"
+          className={fieldClass}
+        />
+      </label>
+      <div className="col-span-2 flex items-center justify-end gap-2">
         <button
           type="submit"
           disabled={pending}
@@ -178,7 +178,7 @@ export function ManageRulesDialog({
               placeholder="Aki, Ban Depan, Gear Set..."
               className={fieldClass}
             />
-            <div className="flex gap-2">
+            <div className="grid grid-cols-2 gap-2">
               <input
                 name="intervalKm"
                 type="text"
