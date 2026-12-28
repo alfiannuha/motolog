@@ -177,6 +177,20 @@ docker run -p 3000:3000 --env-file .env.local motolog
 
 ---
 
+## 📱 8b. Aplikasi Native (Tahap B — Rekam Perjalanan Latar Belakang)
+
+Shell Capacitor memuat aplikasi web yang sudah di-deploy (`https://motolog-sandy.vercel.app`, bisa ditimpa lewat `CAPACITOR_SERVER_URL`) agar server action, API, dan cookie PIN tetap jalan. Di aplikasi native, perekaman trip memakai `@capacitor-community/background-geolocation` sehingga GPS tetap berjalan saat layar mati atau aplikasi di latar belakang.
+
+```sh
+npx cap sync
+npx cap open android   # butuh Android Studio
+npx cap open ios      # butuh Xcode + akun Apple Developer
+```
+
+Izin lokasi (termasuk latar belakang) dan notifikasi persisten sudah diatur di `android/app/src/main/AndroidManifest.xml` dan `ios/App/App/Info.plist`.
+
+---
+
 ## 📄 9. Lisensi (License)
 
 Didistribusikan di bawah Lisensi MIT. Lihat file `LICENSE` untuk informasi lebih lanjut.

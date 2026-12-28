@@ -15,6 +15,7 @@ import { saveTrip } from '@/actions/trips'
 import { RouteMap } from '@/components/trips/route-map'
 import { Button } from '@/components/ui/button'
 import { useToast } from '@/components/ui/toast'
+import { isNativeApp, startNativeWatch } from '@/lib/native-geo'
 import {
   GPS_MAX_ACCURACY_M,
   calculateTripStats,
@@ -148,6 +149,10 @@ export function TripRecorder({ vehicles }: { vehicles: RecorderVehicle[] }) {
     'inactive' | 'active' | 'unsupported'
   >('inactive')
   const watchIdRef = useRef<number | null>(null)
+  const nativeActiveRef = useRef(false)
+  const nativeCleanupRef = useRef<(() => Promise<void>) | null>(null)
+  const watchTokenRef = useRef(0)
+  const [nativeMode, setNativeMode] = useState(false)
   const wakeLockRef = useRef<WakeLockSentinelLike | null>(null)
   const lastUiRef = useRef(0)
   const lastPersistRef = useRef(0)
@@ -205,12 +210,39 @@ export function TripRecorder({ vehicles }: { vehicles: RecorderVehicle[] }) {
     }
   }, [])
 
+  const handleFix = useCallback(
+    (fix: GpsFix) => {
+      setGeoError(null)
+      const accuracy =
+        fix.accuracy != null && Number.isFinite(fix.accuracy) ? fix.accuracy : null
+      lastAccuracyRef.current = accuracy
+      setLastAccuracy(accuracy)
+      const next = shouldKeepFix(pointsRef.current.at(-1) ?? null, fix)
+      if (!next) return
+      pointsRef.current = [...pointsRef.current, next]
+      updateLive()
+      if (
+        pointsRef.current.length % 5 === 0 ||
+        Date.now() - lastPersistRef.current >= 5000
+      ) {
+        persistDraft()
+      }
+    },
+    [persistDraft, updateLive],
+  )
+
   const stopWatch = useCallback(() => {
-    if (watchIdRef.current == null) return
-    if ('geolocation' in navigator) {
-      navigator.geolocation.clearWatch(watchIdRef.current)
+    watchTokenRef.current += 1
+    if (watchIdRef.current != null) {
+      if ('geolocation' in navigator) {
+        navigator.geolocation.clearWatch(watchIdRef.current)
+      }
+      watchIdRef.current = null
     }
-    watchIdRef.current = null
+    nativeActiveRef.current = false
+    const cleanup = nativeCleanupRef.current
+    nativeCleanupRef.current = null
+    if (cleanup) void cleanup().catch(() => undefined)
   }, [])
 
   const acquireWakeLock = useCallback(async () => {
@@ -247,6 +279,35 @@ export function TripRecorder({ vehicles }: { vehicles: RecorderVehicle[] }) {
   }, [])
 
   const startWatch = useCallback(() => {
+    if (nativeMode) {
+      if (nativeActiveRef.current) return
+      nativeActiveRef.current = true
+      setGeoError(null)
+      const token = watchTokenRef.current
+      void startNativeWatch(handleFix, (error) => {
+        if (token !== watchTokenRef.current || !nativeActiveRef.current) return
+        if (error.code === 'NOT_AUTHORIZED') {
+          setGeoError(
+            'Izin lokasi ditolak. Aktifkan izin lokasi untuk merekam perjalanan.',
+          )
+        } else {
+          setGeoError('GPS belum menangkap lokasi. Coba di area terbuka.')
+        }
+      })
+        .then((cleanup) => {
+          if (token !== watchTokenRef.current || !nativeActiveRef.current) {
+            void cleanup().catch(() => undefined)
+            return
+          }
+          nativeCleanupRef.current = cleanup
+        })
+        .catch(() => {
+          if (token !== watchTokenRef.current) return
+          nativeActiveRef.current = false
+          setGeoError('Gagal merekam di latar belakang. Coba mulai ulang.')
+        })
+      return
+    }
     if (!('geolocation' in navigator)) {
       setGeoError('Perangkat ini tidak mendukung GPS.')
       return
@@ -255,29 +316,15 @@ export function TripRecorder({ vehicles }: { vehicles: RecorderVehicle[] }) {
     setGeoError(null)
     watchIdRef.current = navigator.geolocation.watchPosition(
       (position) => {
-        setGeoError(null)
-        const accuracy = Number.isFinite(position.coords.accuracy)
-          ? position.coords.accuracy
-          : null
-        lastAccuracyRef.current = accuracy
-        setLastAccuracy(accuracy)
-        const fix: GpsFix = {
+        handleFix({
           lat: position.coords.latitude,
           lng: position.coords.longitude,
-          accuracy,
+          accuracy: Number.isFinite(position.coords.accuracy)
+            ? position.coords.accuracy
+            : null,
           speed: position.coords.speed,
           timestamp: position.timestamp,
-        }
-        const next = shouldKeepFix(pointsRef.current.at(-1) ?? null, fix)
-        if (!next) return
-        pointsRef.current = [...pointsRef.current, next]
-        updateLive()
-        if (
-          pointsRef.current.length % 5 === 0 ||
-          Date.now() - lastPersistRef.current >= 5000
-        ) {
-          persistDraft()
-        }
+        })
       },
       (error) => {
         if (error.code === error.PERMISSION_DENIED) {
@@ -290,7 +337,7 @@ export function TripRecorder({ vehicles }: { vehicles: RecorderVehicle[] }) {
       },
       { enableHighAccuracy: true, maximumAge: 0, timeout: 15_000 },
     )
-  }, [persistDraft, updateLive])
+  }, [handleFix, nativeMode])
 
   const startRecording = useCallback(
     (resume = false) => {
@@ -310,10 +357,10 @@ export function TripRecorder({ vehicles }: { vehicles: RecorderVehicle[] }) {
       }
       setPhaseBoth('recording')
       persistDraft()
-      void acquireWakeLock()
+      if (!nativeMode) void acquireWakeLock()
       startWatch()
     },
-    [acquireWakeLock, persistDraft, setPhaseBoth, startWatch, updateLive],
+    [acquireWakeLock, nativeMode, persistDraft, setPhaseBoth, startWatch, updateLive],
   )
 
   const submitTrip = useCallback(async () => {
@@ -411,8 +458,13 @@ export function TripRecorder({ vehicles }: { vehicles: RecorderVehicle[] }) {
   }, [])
 
   useEffect(() => {
+    if (isNativeApp()) Promise.resolve().then(() => setNativeMode(true))
+  }, [])
+
+  useEffect(() => {
     const onVisibility = () => {
       if (
+        !nativeMode &&
         document.visibilityState === 'visible' &&
         phaseRef.current === 'recording'
       ) {
@@ -421,7 +473,7 @@ export function TripRecorder({ vehicles }: { vehicles: RecorderVehicle[] }) {
     }
     document.addEventListener('visibilitychange', onVisibility)
     return () => document.removeEventListener('visibilitychange', onVisibility)
-  }, [acquireWakeLock])
+  }, [acquireWakeLock, nativeMode])
 
   useEffect(() => {
     if (phase !== 'recording' && phase !== 'paused') return
@@ -448,6 +500,11 @@ export function TripRecorder({ vehicles }: { vehicles: RecorderVehicle[] }) {
       if (watchIdRef.current != null && 'geolocation' in navigator) {
         navigator.geolocation.clearWatch(watchIdRef.current)
       }
+      nativeActiveRef.current = false
+      watchTokenRef.current += 1
+      const nativeCleanup = nativeCleanupRef.current
+      nativeCleanupRef.current = null
+      if (nativeCleanup) void nativeCleanup().catch(() => undefined)
       const lock = wakeLockRef.current
       wakeLockRef.current = null
       if (lock) void lock.release().catch(() => undefined)
@@ -575,7 +632,9 @@ export function TripRecorder({ vehicles }: { vehicles: RecorderVehicle[] }) {
             {live.gaps > 0 ? (
               <span>{live.gaps} celah sinyal ditandai</span>
             ) : null}
-            {wakeLock === 'active' ? (
+            {nativeMode ? (
+              <span>Rekam latar belakang aktif</span>
+            ) : wakeLock === 'active' ? (
               <span>Layar menyala</span>
             ) : wakeLock === 'unsupported' ? (
               <span>Jaga layar tetap menyala</span>
@@ -608,8 +667,9 @@ export function TripRecorder({ vehicles }: { vehicles: RecorderVehicle[] }) {
           ) : null}
 
           <p className="mt-3 text-xs text-muted-foreground">
-            Rekaman hanya berjalan selama halaman ini terbuka. Saat disimpan,
-            200 m awal dan akhir rute disembunyikan.
+            {nativeMode
+              ? 'Rekaman tetap berjalan di latar belakang lewat aplikasi MotoLog. Saat disimpan, 200 m awal dan akhir rute disembunyikan.'
+              : 'Rekaman hanya berjalan selama halaman ini terbuka. Saat disimpan, 200 m awal dan akhir rute disembunyikan.'}
           </p>
 
           <div className="mt-4 flex flex-col gap-2">
