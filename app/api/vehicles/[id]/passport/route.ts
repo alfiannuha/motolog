@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server'
 
 import { getVehiclePassportData } from '@/actions/passport'
-import { renderPassportPdf } from '@/components/vehicles/passport-document'
+import { renderPassportPdf } from '@/lib/reports/passport-document'
 
 export const runtime = 'nodejs'
 

@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server'
 
 import { getVehicleAnalyticsReport } from '@/actions/analytics-report'
-import { renderAnalyticsReportPdf } from '@/components/analytics/analytics-report-document'
+import { renderAnalyticsReportPdf } from '@/lib/reports/analytics-report-document'
 
 export const runtime = 'nodejs'
 
