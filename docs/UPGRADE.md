@@ -4,11 +4,11 @@ Dec 23, 2026 · @Nuha
 
 ## Temuan dari aplikasi saat ini
 
-Amankan akses data lebih dulu: [aplikasi yang online](https://motolog-sandy.vercel.app/) menampilkan daftar kendaraan beserta plat nomor tanpa login (dicek 23 Desember 2026, hanya teks halaman utama).
+Halaman utama kini sudah meminta login (dicek 24 Desember 2026). Pastikan API dan aksi simpan juga dicek di server. Sebelumnya, [aplikasi yang online](https://motolog-sandy.vercel.app/) menampilkan daftar kendaraan beserta plat nomor tanpa login (23 Desember 2026).
 
 | Temuan | Tindakan | Urgensi |
 | --- | --- | --- |
-| Data kendaraan terbuka untuk siapa pun yang punya tautan | Tambah login; cek di server untuk semua halaman, API, dan aksi simpan | Segera, sebelum Fase 1 |
+| Halaman utama sudah terkunci; API belum diperiksa | Cek sesi di server untuk semua halaman, API, dan aksi simpan | Segera, sebelum Fase 1 |
 | Zoom dimatikan (`user-scalable=no`, `maximum-scale=1`) | Hapus kedua pengaturan itu | Fase 1 |
 | Ada tombol SOS yang tidak tercantum di PRD | Pertahankan, tulis fungsinya di PRD, pastikan tidak menutupi tombol lain | Fase 3 |
 | Daftar kendaraan sudah punya tombol Update KM | Pertahankan sebagai jalur cepat | Fase 3 |
@@ -40,7 +40,7 @@ Aturan untuk Agent:
 1. Pakai stack dan pola yang sudah ada. Usulkan dulu sebelum menambah library besar.
 2. Jangan hapus atau ubah data pengguna. Perubahan skema wajib punya migrasi dan cadangan.
 3. Prioritas: PRD (P0, lalu P1), baru fitur tambahan di dokumen ini.
-4. Referensi RideCheck hanya untuk pola UX. Jangan tiru logo, ikon, ilustrasi, teks, atau model 3D-nya.
+4. Ikuti tata letak, hierarki, dan gaya visual screenshot di docs/referensi/. Jangan salin logo, nama, ilustrasi, atau model 3D RideCheck.
 5. Setiap layar wajib memenuhi tabel “UI di segala kondisi”.
 6. Akhiri tiap fase dengan hasil tes, screenshot 360 px dan 430 px (terang dan gelap), serta daftar yang belum selesai.
 
@@ -59,7 +59,7 @@ Ambil pola perawatan dari RideCheck, dan tinggalkan fitur yang bergantung pada k
 | Bengkel terdekat dengan rating | Adaptasi | Daftar “Bengkel Saya” + tautan ke Maps |
 | Model 3D | Adaptasi | Ilustrasi SVG ringan dengan pilihan warna |
 | Onboarding 6 slide | Adaptasi | Langsung isi data kendaraan, maksimal 3 langkah |
-| Lacak perjalanan otomatis, info di lock screen | Tunda | Tidak realistis untuk PWA |
+| Lacak perjalanan, info di lock screen | Bertahap | Rekam manual di PWA; otomatis dan lock screen butuh aplikasi native |
 | Paywall, stiker, keausan per perjalanan | Lewati | Di luar tujuan PRD |
 
 Batasan yang harus diketahui Agent:
@@ -76,11 +76,11 @@ Pengguna harus tahu dalam 3 detik apa yang perlu diservis, lalu mencatatnya dala
 
 | Tab | Isi |
 | --- | --- |
-| Garasi | Kendaraan aktif, odometer, 3 item paling mendesak, grid komponen |
-| Riwayat | Lini masa servis, filter jenis, foto nota |
-| Tombol + (tengah) | Update km, Catat servis, Tambah dokumen |
-| Biaya | Total bulan ini, tren, biaya per km |
-| Lainnya | Dokumen, Bengkel Saya, pengaturan, ekspor dan cadangan |
+| Kendaraan | Odometer, ilustrasi, segmen Komponen / Perawatan / Dokumen |
+| Perjalanan | Tombol Mulai, daftar trip dengan peta rute |
+| Riwayat | Servis dan biaya |
+| Bengkel | Bengkel Saya |
+| Tombol bulat terpisah (+) | Update km, Catat servis, Tambah dokumen |
 
 ### Alur cepat
 
@@ -92,20 +92,69 @@ Pengguna harus tahu dalam 3 detik apa yang perlu diservis, lalu mencatatnya dala
 
 | Token | Gelap | Terang |
 | --- | --- | --- |
-| Latar | #0B0C0F | #F6F7F9 |
-| Kartu | #17191E | #FFFFFF |
-| Teks utama | #F3F4F6 | #111318 |
-| Teks sekunder | #A1A7B3 | #565D6B |
-| Aksen | #FF8A3D | #B45309 |
-| Aman | #34D399 | #047857 |
-| Segera | #FBBF24 | #92610A |
-| Overdue | #F87171 | #B91C1C |
+| Latar | #08090B | #F2F2F7 |
+| Kartu | #1C1C1E | #FFFFFF |
+| Teks utama | #FFFFFF | #111114 |
+| Teks sekunder | #98989F | #5C5C62 |
+| Aksen (ikon, tautan) | #0A84FF | #0066D6 |
+| Tombol terisi | #0071E3 | #0066D6 |
+| Aman | #30D158 | #047857 |
+| Segera | #FFB340 | #92610A |
+| Overdue | #FF6961 | #B91C1C |
 
 - Status selalu memakai warna, ikon, dan teks, misalnya “Segera · 400 km lagi”.
 - Teks isi minimal 16 px, angka odometer 40 px dengan digit tabular.
-- Area sentuh minimal 48 px, jarak kelipatan 4 px, radius kartu 16 px.
-- Teks di atas tombol aksen: gelap pada tema gelap, putih pada tema terang.
+- Area sentuh minimal 48 px, jarak kelipatan 4 px, radius kartu 20 px, tombol berbentuk pil.
+- Teks di atas tombol terisi selalu putih dan tebal.
 - Animasi 150–250 ms dan hormati `prefers-reduced-motion`.
+
+## Spesifikasi layar sesuai referensi
+
+Agent harus melihat gambarnya langsung: simpan screenshot referensi di `docs/referensi/` dan cocokkan tiap layar berdampingan.
+
+| Layar | Susunan dari atas ke bawah |
+| --- | --- |
+| Kendaraan | Header (pengaturan bulat, nama kendaraan + panah di tengah, bagikan bulat); chip status; kotak odometer besar; ilustrasi motor; kartu ringkasan; segmen Komponen / Perawatan / Dokumen |
+| Grid komponen | 2 kolom, kartu sama tinggi: bintang dan info di sudut, nama di tengah, ikon besar, badge “Paling Penting”, status atau “Ketuk untuk atur” |
+| Detail trip | Peta penuh + panel bawah: nama kendaraan, tanggal, chip jarak, durasi, kecepatan |
+| Daftar trip | Judul “Bulan Ini”; kartu berisi peta rute, nama, tanggal, jarak, tombol bagikan |
+| Form tambah | Tombol kembali bulat, ikon besar di tengah, satu kartu berisi baris label kiri dan input kanan, tombol Simpan pil |
+| Semua layar | Navigasi bawah mengambang berbentuk pil + tombol bulat terpisah |
+
+```text
+PERBAIKAN UI
+Buka semua gambar di docs/referensi/. Untuk tiap layar, buat screenshot
+aplikasi di lebar 390 px, bandingkan berdampingan, tulis daftar bedanya
+(jarak, ukuran huruf, radius, warna, ikon, perataan), lalu perbaiki.
+Ulangi sampai daftar kosong. Kerjakan satu layar dulu (Kendaraan) dan
+tunggu persetujuanku. Pakai satu set ikon dan komponen bersama.
+```
+
+## Perjalanan dan berbagi
+
+Trip log, stiker statistik, dan bagikan rute bisa dibuat di web; pencatatan km yang benar-benar otomatis butuh aplikasi native.
+
+| Tahap | Cara kerja | Batasan |
+| --- | --- | --- |
+| A. PWA (kerjakan dulu) | Ketuk Mulai, GPS merekam, ketuk Selesai | Aplikasi harus tetap terbuka dan layar menyala |
+| B. Aplikasi native dengan Capacitor | Lokasi direkam [di latar belakang](https://github.com/capacitor-community/background-geolocation) | Perlu build Android/iOS; untuk iPhone perlu Mac dan akun Apple Developer |
+
+- **Layar menyala:** pakai Screen Wake Lock. Di aplikasi Home Screen iPhone baru berfungsi [sejak iOS 18.4](https://developer.apple.com/documentation/safari-release-notes/safari-18_4-release-notes.md).
+- **Data trip:** kendaraan, waktu mulai dan selesai, jarak, durasi, kecepatan rata-rata dan tertinggi, titik rute.
+- **Saring GPS:** buang titik dengan akurasi > 30 m dan lompatan tidak wajar; tandai celah jika rekaman terputus.
+- **Odometer:** jarak trip menambah angka *perkiraan*. Saat pengguna mengisi angka speedometer, angka itu yang dipakai.
+- **Pamer Stat:** gambar 1080 × 1920 dengan tiga varian: foto latar, kartu saja, stiker transparan.
+- **Bagikan Rute:** garis rute + statistik, dibagikan lewat Web Share, dengan unduh sebagai cadangan.
+- **Privasi:** secara bawaan sembunyikan 200 m awal dan akhir rute agar lokasi rumah tidak terbaca.
+
+```text
+FITUR TRIP (Tahap A)
+Buat model Trip dengan migrasi, layar Mulai/Selesai, daftar dan detail
+trip dengan peta, lalu Pamer Stat dan Bagikan Rute sesuai UPGRADE.md.
+Data lokasi hanya boleh dibaca pemiliknya. Tulis unit test untuk hitung
+jarak dan saringan GPS. Uji di ponsel asli sambil berkendara sebagai
+penumpang atau berjalan kaki. Jangan mulai Tahap B tanpa persetujuanku.
+```
 
 ## Fitur dan aturan logika
 
@@ -140,7 +189,18 @@ Interval preset hanyalah saran yang bisa diubah. Agent tidak boleh mengarang ang
 
 ### Pengingat
 
-PRD meminta pengingat proaktif di tujuan MVP, tetapi F-07 ada di Phase 2. Untuk MVP, tampilkan banner dan badge di dalam aplikasi serta ekspor ke kalender (.ics). Push atau Telegram menyusul karena butuh server.
+PRD meminta pengingat proaktif di tujuan MVP, tetapi F-07 ada di Phase 2. Untuk MVP, tampilkan banner dan badge di dalam aplikasi, ditambah Web Push memakai package yang sudah ada di proyek; ekspor ke kalender (.ics) dan Telegram menyusul.
+
+```text
+WEB PUSH
+Periksa dulu package web push yang sudah ada dan apa yang sudah
+terhubung: service worker, kunci VAPID, penyimpanan subscription.
+Pakai package itu, jangan tambah yang baru. Lengkapi: tombol
+"Aktifkan pengingat" (izin hanya diminta saat diketuk), pengecekan
+terjadwal harian di server, satu notifikasi per item per status
+(Segera, Overdue), dan hapus subscription yang sudah tidak valid.
+Uji di Android dan iPhone yang sudah dipasang ke Home Screen.
+```
 
 ## UI di segala kondisi
 

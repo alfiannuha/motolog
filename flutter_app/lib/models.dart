@@ -64,6 +64,56 @@ class Vehicle {
       );
 }
 
+class MonthlySpend {
+  MonthlySpend({required this.key, required this.month, required this.total});
+
+  final String key;
+  final String month;
+  final num total;
+}
+
+class ExpenseSummary {
+  ExpenseSummary({
+    required this.lifetimeTotal,
+    required this.averageMonthly,
+    required this.costPerKm,
+    required this.partTotal,
+    required this.serviceFeeTotal,
+    required this.trackedKm,
+    required this.logCount,
+    required this.monthlyTrend,
+  });
+
+  final num lifetimeTotal;
+  final num averageMonthly;
+  final num? costPerKm;
+  final num partTotal;
+  final num serviceFeeTotal;
+  final int trackedKm;
+  final int logCount;
+  final List<MonthlySpend> monthlyTrend;
+
+  factory ExpenseSummary.fromJson(Map<String, dynamic> json) => ExpenseSummary(
+        lifetimeTotal: _double(json['lifetimeTotal']),
+        averageMonthly: _double(json['averageMonthly']),
+        costPerKm: _doubleOrNull(json['costPerKm']),
+        partTotal: _double(json['partTotal']),
+        serviceFeeTotal: _double(json['serviceFeeTotal']),
+        trackedKm: _int(json['trackedKm']),
+        logCount: _int(json['logCount']),
+        monthlyTrend: ((json['monthlyTrend'] as List?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(
+              (point) => MonthlySpend(
+                key: point['key'] as String? ?? '',
+                month: point['month'] as String? ?? '',
+                total: _double(point['total']),
+              ),
+            )
+            .toList(),
+      );
+}
+
 class MaintenanceItem {
   MaintenanceItem({
     required this.id,

@@ -122,7 +122,7 @@ void main() {
         find.byType(AnimatedPositioned),
       );
       expect(indicator.left, 100);
-      expect(indicator.duration, const Duration(milliseconds: 250));
+      expect(indicator.duration, MotoMotion.standard);
       expect(selected, 1);
     });
 
@@ -217,6 +217,43 @@ void main() {
         ),
       );
       expect(find.byType(Opacity), findsNothing);
+    });
+
+    testWidgets('section header, stat tile, empty state, skeleton render cleanly',
+        (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildMotoLogTheme(Brightness.dark),
+          home: Scaffold(
+            body: ListView(
+              children: [
+                SectionHeader(title: 'Ringkasan', actionLabel: 'Lihat', onAction: () {}),
+                const StatTile(label: 'Odometer', value: '12.345', unit: 'km', emphasized: true),
+                EmptyState(
+                  icon: Icons.two_wheeler_outlined,
+                  title: 'Belum ada data',
+                  message: 'Tambahkan catatan pertama.',
+                  actionLabel: 'Tambah',
+                  onAction: () {},
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      expect(find.text('Ringkasan'), findsOneWidget);
+      expect(find.text('12.345'), findsOneWidget);
+      expect(find.text('Belum ada data'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildMotoLogTheme(Brightness.light),
+          home: const Scaffold(body: ListSkeleton(count: 2)),
+        ),
+      );
+      expect(find.byType(SkeletonBox), findsWidgets);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('components survive 200% text scale', (tester) async {

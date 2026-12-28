@@ -1,10 +1,20 @@
 import 'package:flutter/material.dart';
 
 import 'api.dart';
+import 'models.dart';
+import 'screens/garage_screen.dart';
 import 'screens/home_screen.dart';
+import 'screens/insights_screen.dart';
 import 'screens/pin_screen.dart';
+import 'screens/service_screen.dart';
 import 'screens/trips_screen.dart';
 import 'ui.dart';
+
+const kHomeTab = 0;
+const kGarageTab = 1;
+const kRidesTab = 2;
+const kServiceTab = 3;
+const kInsightsTab = 4;
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -66,27 +76,122 @@ class RootShell extends StatefulWidget {
 }
 
 class _RootShellState extends State<RootShell> {
-  int _index = 0;
+  int _index = kHomeTab;
+  List<Vehicle>? _vehicles;
+  String? _vehiclesError;
+  String? _activeVehicleId;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadVehicles();
+  }
+
+  Future<void> _loadVehicles() async {
+    setState(() => _vehiclesError = null);
+    try {
+      final data = await api.call('vehicles.list');
+      if (!mounted) return;
+      final vehicles = ((data as List?) ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(Vehicle.fromJson)
+          .toList();
+      setState(() {
+        _vehicles = vehicles;
+        if (vehicles.isEmpty) {
+          _activeVehicleId = null;
+        } else if (!vehicles.any((vehicle) => vehicle.id == _activeVehicleId)) {
+          _activeVehicleId = vehicles.first.id;
+        }
+      });
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      if (error.unauthorized) {
+        pushLocked(context);
+        return;
+      }
+      setState(() => _vehiclesError = error.message);
+    }
+  }
+
+  void _selectVehicle(String id) => setState(() => _activeVehicleId = id);
+
+  void _openTab(int index) => setState(() => _index = index);
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.tokens;
     return Scaffold(
-      body: _index == 0 ? const HomeScreen() : const TripsScreen(),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (value) => setState(() => _index = value),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.two_wheeler_outlined),
-            selectedIcon: Icon(Icons.two_wheeler),
-            label: 'Kendaraan',
+      body: IndexedStack(
+        index: _index,
+        children: [
+          HomeScreen(
+            vehicles: _vehicles,
+            vehiclesError: _vehiclesError,
+            activeVehicleId: _activeVehicleId,
+            onSelectVehicle: _selectVehicle,
+            onOpenTab: _openTab,
+            onReloadVehicles: _loadVehicles,
           ),
-          NavigationDestination(
-            icon: Icon(Icons.route_outlined),
-            selectedIcon: Icon(Icons.route),
-            label: 'Perjalanan',
+          GarageScreen(
+            vehicles: _vehicles,
+            error: _vehiclesError,
+            activeVehicleId: _activeVehicleId,
+            onRefresh: _loadVehicles,
+            onOpenVehicle: (id) {
+              _selectVehicle(id);
+              _openTab(kServiceTab);
+            },
+          ),
+          const TripsScreen(),
+          ServiceScreen(
+            vehicleId: _activeVehicleId,
+            vehicles: _vehicles,
+            onSelectVehicle: _selectVehicle,
+            onOpenGarage: () => _openTab(kGarageTab),
+          ),
+          InsightsScreen(
+            vehicleId: _activeVehicleId,
+            vehicles: _vehicles,
+            onOpenGarage: () => _openTab(kGarageTab),
           ),
         ],
+      ),
+      bottomNavigationBar: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: tokens.outline)),
+        ),
+        child: NavigationBar(
+          selectedIndex: _index,
+          onDestinationSelected: _openTab,
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home_rounded),
+              label: 'Home',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.garage_outlined),
+              selectedIcon: Icon(Icons.garage_rounded),
+              label: 'Garasi',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.route_outlined),
+              selectedIcon: Icon(Icons.route_rounded),
+              label: 'Rides',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.build_outlined),
+              selectedIcon: Icon(Icons.build_rounded),
+              label: 'Service',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.insights_outlined),
+              selectedIcon: Icon(Icons.insights_rounded),
+              label: 'Insights',
+            ),
+          ],
+        ),
       ),
     );
   }

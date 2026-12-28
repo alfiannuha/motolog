@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../api.dart';
+import '../components.dart';
 import '../main.dart';
+import '../ui.dart';
 
 class PinScreen extends StatefulWidget {
   const PinScreen({super.key});
@@ -33,6 +35,7 @@ class _PinScreenState extends State<PinScreen> {
       );
     } on ApiException catch (error) {
       if (!mounted) return;
+      HapticFeedback.heavyImpact();
       setState(() {
         _busy = false;
         _pin = '';
@@ -43,6 +46,7 @@ class _PinScreenState extends State<PinScreen> {
 
   void _tapDigit(String digit) {
     if (_busy || _pin.length >= 6) return;
+    HapticFeedback.lightImpact();
     setState(() {
       _pin += digit;
       _error = null;
@@ -56,21 +60,62 @@ class _PinScreenState extends State<PinScreen> {
     setState(() => _pin = _pin.substring(0, _pin.length - 1));
   }
 
-  Widget _key(String label) {
+  Widget _key(MotoLogTokens tokens, String label) {
     if (label.isEmpty) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.all(6),
+      padding: const EdgeInsets.all(MotoSpacing.xs),
       child: SizedBox(
-        height: 62,
-        child: FilledButton.tonal(
-          onPressed: _busy ? null : () => _tapDigit(label),
-          style: FilledButton.styleFrom(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            padding: EdgeInsets.zero,
+        height: 60,
+        child: Semantics(
+          button: true,
+          label: 'Angka $label',
+          child: Pressable(
+            onTap: _busy ? null : () => _tapDigit(label),
+            borderRadius: BorderRadius.circular(MotoDims.controlRadius),
+            child: Container(
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: tokens.surfaceAlt,
+                borderRadius: BorderRadius.circular(MotoDims.controlRadius),
+                border: Border.all(color: tokens.outline),
+              ),
+              child: Text(
+                label,
+                style: MotoType.sectionHeading.copyWith(
+                  color: tokens.textPrimary,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
           ),
-          child: Text(
-            label,
-            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
+        ),
+      ),
+    );
+  }
+
+  Widget _backspaceKey(MotoLogTokens tokens) {
+    return Padding(
+      padding: const EdgeInsets.all(MotoSpacing.xs),
+      child: SizedBox(
+        height: 60,
+        child: Semantics(
+          button: true,
+          label: 'Hapus angka',
+          child: Pressable(
+            onTap: _busy ? null : _backspace,
+            borderRadius: BorderRadius.circular(MotoDims.controlRadius),
+            child: Container(
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(MotoDims.controlRadius),
+                border: Border.all(color: tokens.outline),
+              ),
+              child: Icon(
+                Icons.backspace_outlined,
+                color: tokens.textSecondary,
+              ),
+            ),
           ),
         ),
       ),
@@ -79,6 +124,7 @@ class _PinScreenState extends State<PinScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.tokens;
     final rows = [
       ['1', '2', '3'],
       ['4', '5', '6'],
@@ -87,98 +133,115 @@ class _PinScreenState extends State<PinScreen> {
     ];
     return Scaffold(
       body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 340),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.lock_outline, size: 40),
-                  const SizedBox(height: 12),
-                  Text(
-                    'MotoLog',
-                    style: Theme.of(context)
-                        .textTheme
-                        .headlineMedium
-                        ?.copyWith(fontWeight: FontWeight.w800),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Masukkan PIN 6 angka',
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: List.generate(6, (index) {
-                      final filled = index < _pin.length;
-                      return Container(
-                        width: 16,
-                        height: 16,
-                        margin: const EdgeInsets.symmetric(horizontal: 6),
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(
+              horizontal: MotoSpacing.screen,
+              vertical: MotoSpacing.lg,
+            ),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: constraints.maxHeight - MotoSpacing.lg * 2,
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 340),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 64,
+                        height: 64,
                         decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: filled
-                              ? Theme.of(context).colorScheme.primary
-                              : Colors.transparent,
-                          border: Border.all(
-                            color: Theme.of(context).colorScheme.outline,
-                          ),
+                          color: tokens.accent,
+                          borderRadius: BorderRadius.circular(20),
                         ),
-                      );
-                    }),
-                  ),
-                  const SizedBox(height: 16),
-                  SizedBox(
-                    height: 22,
-                    child: _busy
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Text(
-                            _error ?? '',
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.error,
-                              fontSize: 13,
+                        child: Icon(
+                          Icons.two_wheeler_rounded,
+                          size: 34,
+                          color: tokens.onAccent,
+                        ),
+                      ),
+                      const SizedBox(height: MotoSpacing.md),
+                      Text(
+                        'MotoLog',
+                        style: MotoType.pageTitle.copyWith(
+                          color: tokens.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: MotoSpacing.xs),
+                      Text(
+                        'Masukkan PIN 6 angka',
+                        style: MotoType.bodyStyle.copyWith(
+                          color: tokens.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: MotoSpacing.xl),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: List.generate(6, (index) {
+                          final filled = index < _pin.length;
+                          return AnimatedContainer(
+                            duration: context.motionFast,
+                            curve: MotoMotion.standardCurve,
+                            width: filled ? 18 : 14,
+                            height: filled ? 18 : 14,
+                            margin: const EdgeInsets.symmetric(
+                              horizontal: MotoSpacing.sm,
                             ),
-                          ),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: filled
+                                  ? tokens.accent
+                                  : Colors.transparent,
+                              border: Border.all(
+                                color: filled ? tokens.accent : tokens.outline,
+                                width: 1.5,
+                              ),
+                            ),
+                          );
+                        }),
+                      ),
+                      const SizedBox(height: MotoSpacing.md),
+                      SizedBox(
+                        height: 24,
+                        child: AnimatedSwitcher(
+                          duration: context.motionFast,
+                          child: _busy
+                              ? SizedBox(
+                                  key: const ValueKey('busy'),
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: tokens.accent,
+                                  ),
+                                )
+                              : Text(
+                                  _error ?? '',
+                                  key: ValueKey(_error ?? ''),
+                                  style: MotoType.captionStyle.copyWith(
+                                    color: tokens.statusOverdue,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                        ),
+                      ),
+                      const SizedBox(height: MotoSpacing.sm),
+                      for (final row in rows)
+                        Row(
+                          children: [
+                            for (final label in row)
+                              Expanded(
+                                child: label == 'hapus'
+                                    ? _backspaceKey(tokens)
+                                    : _key(tokens, label),
+                              ),
+                          ],
+                        ),
+                    ],
                   ),
-                  const SizedBox(height: 8),
-                  for (final row in rows)
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        for (final label in row)
-                          Expanded(
-                            child: label == 'hapus'
-                                ? Padding(
-                                    padding: const EdgeInsets.all(6),
-                                    child: SizedBox(
-                                      height: 62,
-                                      child: OutlinedButton(
-                                        onPressed: _busy ? null : _backspace,
-                                        style: OutlinedButton.styleFrom(
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(16),
-                                          ),
-                                          padding: EdgeInsets.zero,
-                                        ),
-                                        child: const Icon(Icons.backspace_outlined),
-                                      ),
-                                    ),
-                                  )
-                                : _key(label),
-                          ),
-                      ],
-                    ),
-                ],
+                ),
               ),
             ),
           ),

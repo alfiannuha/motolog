@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../components.dart';
 import '../logic/health.dart';
 import '../logic/format.dart';
 import '../ui.dart';
@@ -15,43 +16,47 @@ const symptomCategories = {
 };
 
 class PartCard extends StatelessWidget {
-  const PartCard({
-    super.key,
-    required this.part,
-    required this.onLog,
-  });
+  const PartCard({super.key, required this.part, required this.onLog});
 
   final PartStatus part;
   final VoidCallback onLog;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final tokens = context.tokens;
     final color = statusColor(context, part.status);
     String? remainingText;
     if (part.status != 'unconfigured') {
       final pieces = <String>[];
       if (part.remainingKm != null) {
-        pieces.add(part.remainingKm! <= 0
-            ? 'lewat ${Format.km(part.remainingKm!.abs())}'
-            : 'sisa ${Format.km(part.remainingKm!)}');
+        pieces.add(
+          part.remainingKm! <= 0
+              ? 'lewat ${Format.km(part.remainingKm!.abs())}'
+              : 'sisa ${Format.km(part.remainingKm!)}',
+        );
       }
       if (part.remainingDays != null) {
-        pieces.add(part.remainingDays! <= 0
-            ? 'lewat ${part.remainingDays!.abs()} hari'
-            : 'sisa ${part.remainingDays} hari');
+        pieces.add(
+          part.remainingDays! <= 0
+              ? 'lewat ${part.remainingDays!.abs()} hari'
+              : 'sisa ${part.remainingDays} hari',
+        );
       }
       remainingText = pieces.join(' · ');
     }
     final interval = <String>[
       if (part.rule.intervalKm != null) Format.km(part.rule.intervalKm!),
-      if (part.rule.intervalMonths != null)
-        '${part.rule.intervalMonths} bulan',
+      if (part.rule.intervalMonths != null) '${part.rule.intervalMonths} bulan',
     ].join(' / ');
 
-    return Card(
+    return MotoCard(
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.fromLTRB(
+          MotoSpacing.lg,
+          MotoSpacing.lg,
+          MotoSpacing.lg,
+          MotoSpacing.sm,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -64,9 +69,11 @@ class PartCard extends StatelessWidget {
                     children: [
                       Text(
                         part.partName,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: MotoType.cardTitle.copyWith(
+                          color: tokens.textPrimary,
+                          fontSize: MotoType.title,
                         ),
                       ),
                       if (vehiclesIntervalLabel(interval).isNotEmpty)
@@ -74,36 +81,39 @@ class PartCard extends StatelessWidget {
                           padding: const EdgeInsets.only(top: 2),
                           child: Text(
                             'Interval $interval',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: scheme.onSurfaceVariant,
+                            style: MotoType.captionStyle.copyWith(
+                              fontSize: 12,
+                              color: tokens.textSecondary,
                             ),
                           ),
                         ),
                     ],
                   ),
                 ),
+                const SizedBox(width: MotoSpacing.sm),
                 StatusBadge(status: part.status),
               ],
             ),
             if (remainingText != null) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: MotoSpacing.sm),
               Text(
                 remainingText,
-                style: TextStyle(fontSize: 12, color: color),
+                style: MotoType.captionStyle.copyWith(
+                  color: color,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: MotoSpacing.sm),
               ClipRRect(
-                borderRadius: BorderRadius.circular(99),
+                borderRadius: BorderRadius.circular(MotoDims.pillRadius),
                 child: LinearProgressIndicator(
                   value: part.percentageRemaining / 100,
                   minHeight: 6,
-                  backgroundColor: scheme.surfaceContainerHighest,
+                  backgroundColor: tokens.surfaceAlt,
                   color: color,
                 ),
               ),
             ],
-            const SizedBox(height: 8),
             Align(
               alignment: Alignment.centerRight,
               child: TextButton.icon(
@@ -111,8 +121,11 @@ class PartCard extends StatelessWidget {
                 icon: const Icon(Icons.build_outlined, size: 16),
                 label: const Text('Catat penggantian'),
                 style: TextButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  foregroundColor: tokens.accent,
+                  minimumSize: const Size(MotoDims.minTouch, 44),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: MotoSpacing.sm,
+                  ),
                 ),
               ),
             ),
@@ -180,82 +193,95 @@ class _ComponentsTabState extends State<ComponentsTab> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final tokens = context.tokens;
     return RefreshIndicator(
       onRefresh: widget.onRefresh,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+        padding: const EdgeInsets.fromLTRB(
+          MotoSpacing.screen,
+          MotoSpacing.md,
+          MotoSpacing.screen,
+          MotoSpacing.xxxl,
+        ),
         children: [
-          Card(
+          MotoCard(
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(MotoSpacing.lg),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     'Odometer',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: scheme.onSurfaceVariant,
+                    style: MotoType.captionStyle.copyWith(
+                      color: tokens.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 2),
-                  Text(
-                    Format.km(widget.estimatedOdometer ?? widget.odometer),
-                    style: const TextStyle(
-                      fontSize: 40,
-                      fontWeight: FontWeight.w800,
-                      fontFeatures: [FontFeature.tabularFigures()],
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      Format.km(widget.estimatedOdometer ?? widget.odometer),
+                      style: MotoType.statStyle.copyWith(
+                        color: tokens.textPrimary,
+                        fontSize: 40,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
                   ),
                   if (widget.estimatedOdometer != null &&
                       widget.estimatedOdometer!.round() != widget.odometer)
-                    Text(
-                      'Perkiraan dari trip. Speedometer terakhir ${Format.km(widget.odometer)}.',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: scheme.onSurfaceVariant,
+                    Padding(
+                      padding: const EdgeInsets.only(top: MotoSpacing.xs),
+                      child: Text(
+                        'Perkiraan dari trip. Speedometer terakhir ${Format.km(widget.odometer)}.',
+                        style: MotoType.captionStyle.copyWith(
+                          fontSize: 12,
+                          color: tokens.textSecondary,
+                        ),
                       ),
                     ),
                 ],
               ),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: MotoSpacing.md),
           Row(
             children: [
               Expanded(
                 child: FilledButton.icon(
                   onPressed: () => _openLog(),
-                  icon: const Icon(Icons.add, size: 18),
+                  icon: const Icon(Icons.add_rounded, size: 18),
                   label: const Text('Catat Servis'),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: MotoSpacing.sm),
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: _openRules,
-                  icon: const Icon(Icons.tune, size: 18),
+                  icon: const Icon(Icons.tune_rounded, size: 18),
                   label: const Text('Kelola'),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: MotoSpacing.md),
           if (widget.parts.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 32),
-              child: Center(
-                child: Text(
-                  'Belum ada komponen. Tambahkan lewat Kelola.',
-                  style: TextStyle(color: scheme.onSurfaceVariant),
-                ),
-              ),
+            EmptyState(
+              icon: Icons.build_circle_outlined,
+              title: 'Belum ada komponen',
+              message:
+                  'Tambahkan komponen seperti oli, ban, atau rantai untuk memantau jadwal servis.',
+              actionLabel: 'Kelola komponen',
+              onAction: _openRules,
             )
           else
             for (final part in widget.parts) ...[
-              PartCard(part: part, onLog: () => _openLog(ruleId: part.ruleId)),
-              const SizedBox(height: 10),
+              PartCard(
+                part: part,
+                onLog: () => _openLog(ruleId: part.ruleId),
+              ),
+              const SizedBox(height: MotoSpacing.md),
             ],
         ],
       ),
@@ -284,9 +310,7 @@ class LogServiceForm extends StatefulWidget {
 }
 
 class _ExtraItem {
-  _ExtraItem()
-      : name = TextEditingController(),
-        cost = TextEditingController();
+  _ExtraItem() : name = TextEditingController(), cost = TextEditingController();
   final TextEditingController name;
   final TextEditingController cost;
   String type = 'service_fee';
@@ -332,7 +356,10 @@ class _LogServiceFormState extends State<LogServiceForm> {
   }
 
   num _parseCost(TextEditingController controller) {
-    final text = controller.text.trim().replaceAll('.', '').replaceAll(',', '.');
+    final text = controller.text
+        .trim()
+        .replaceAll('.', '')
+        .replaceAll(',', '.');
     return num.tryParse(text) ?? 0;
   }
 
@@ -436,7 +463,8 @@ class _LogServiceFormState extends State<LogServiceForm> {
           ],
         ),
         for (final part in widget.parts.where(
-            (item) => _selectedRules.contains(item.ruleId))) ...[
+          (item) => _selectedRules.contains(item.ruleId),
+        )) ...[
           const SizedBox(height: 8),
           Row(
             children: [
@@ -499,7 +527,8 @@ class _LogServiceFormState extends State<LogServiceForm> {
                     DropdownMenuItem(value: 'service_fee', child: Text('Jasa')),
                     DropdownMenuItem(value: 'part', child: Text('Part')),
                   ],
-                  onChanged: (value) => setState(() => item.type = value ?? item.type),
+                  onChanged: (value) =>
+                      setState(() => item.type = value ?? item.type),
                 ),
               ),
               const SizedBox(width: 6),
@@ -520,42 +549,37 @@ class _LogServiceFormState extends State<LogServiceForm> {
           ),
         ],
         const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _odometer,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Odometer (km)'),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: InkWell(
-                onTap: () async {
-                  final picked = await pickDateString(context, initial: _date);
-                  if (picked != null) setState(() => _date = picked);
-                },
-                child: InputDecorator(
-                  decoration: const InputDecoration(labelText: 'Tanggal'),
-                  child: Text(_date),
-                ),
-              ),
-            ),
-          ],
+        TextField(
+          controller: _odometer,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(labelText: 'Odometer (km)'),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: MotoSpacing.md),
+        InkWell(
+          borderRadius: BorderRadius.circular(MotoDims.controlRadius),
+          onTap: () async {
+            final picked = await pickDateString(context, initial: _date);
+            if (picked != null) setState(() => _date = picked);
+          },
+          child: InputDecorator(
+            decoration: const InputDecoration(labelText: 'Tanggal'),
+            child: Text(_date),
+          ),
+        ),
+        const SizedBox(height: MotoSpacing.md),
         TextField(
           controller: _workshop,
-          decoration: const InputDecoration(labelText: 'Nama bengkel (opsional)'),
+          decoration: const InputDecoration(
+            labelText: 'Nama bengkel (opsional)',
+          ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: MotoSpacing.md),
         TextField(
           controller: _notes,
           maxLines: 2,
           decoration: const InputDecoration(labelText: 'Catatan (opsional)'),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: MotoSpacing.md),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -567,19 +591,14 @@ class _LogServiceFormState extends State<LogServiceForm> {
           ],
         ),
         if (_error != null) ...[
-          const SizedBox(height: 10),
+          const SizedBox(height: MotoSpacing.md),
           ErrorBox(message: _error!),
         ],
-        const SizedBox(height: 12),
-        FilledButton(
-          onPressed: _busy ? null : () => _submit(),
-          child: _busy
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Text('Simpan servis'),
+        const SizedBox(height: MotoSpacing.lg),
+        PillButton(
+          label: 'Simpan servis',
+          loading: _busy,
+          onPressed: () => _submit(),
         ),
       ],
     );
@@ -607,11 +626,14 @@ class _ManageRulesSheetState extends State<ManageRulesSheet> {
 
   Future<void> _reload() async {
     try {
-      final data = await api.call('vehicles.detail', {'vehicleId': widget.vehicleId});
-      final parts = ((data as Map<String, dynamic>)['parts'] as List? ?? const [])
-          .whereType<Map<String, dynamic>>()
-          .map(PartStatus.fromJson)
-          .toList();
+      final data = await api.call('vehicles.detail', {
+        'vehicleId': widget.vehicleId,
+      });
+      final parts =
+          ((data as Map<String, dynamic>)['parts'] as List? ?? const [])
+              .whereType<Map<String, dynamic>>()
+              .map(PartStatus.fromJson)
+              .toList();
       if (!mounted) return;
       setState(() => _parts = sortByUrgency(parts));
       await widget.onChanged();
@@ -622,9 +644,12 @@ class _ManageRulesSheetState extends State<ManageRulesSheet> {
 
   Future<void> _edit({PartStatus? part}) async {
     final name = TextEditingController(text: part?.partName ?? '');
-    final km = TextEditingController(text: part?.rule.intervalKm?.toString() ?? '');
-    final months =
-        TextEditingController(text: part?.rule.intervalMonths?.toString() ?? '');
+    final km = TextEditingController(
+      text: part?.rule.intervalKm?.toString() ?? '',
+    );
+    final months = TextEditingController(
+      text: part?.rule.intervalMonths?.toString() ?? '',
+    );
     String? error;
     await showDialog<void>(
       context: context,
@@ -645,7 +670,9 @@ class _ManageRulesSheetState extends State<ManageRulesSheet> {
                     child: TextField(
                       controller: km,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(labelText: 'Interval km'),
+                      decoration: const InputDecoration(
+                        labelText: 'Interval km',
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -653,8 +680,9 @@ class _ManageRulesSheetState extends State<ManageRulesSheet> {
                     child: TextField(
                       controller: months,
                       keyboardType: TextInputType.number,
-                      decoration:
-                          const InputDecoration(labelText: 'Interval bulan'),
+                      decoration: const InputDecoration(
+                        labelText: 'Interval bulan',
+                      ),
                     ),
                   ),
                 ],
@@ -673,29 +701,29 @@ class _ManageRulesSheetState extends State<ManageRulesSheet> {
             FilledButton(
               onPressed: () async {
                 setDialogState(() => error = null);
-                      try {
-                        if (part == null) {
-                          await api.call('rules.create', {
-                            'vehicleId': widget.vehicleId,
-                            'partName': name.text.trim(),
-                            'intervalKm': km.text.trim(),
-                            'intervalMonths': months.text.trim(),
-                          });
-                        } else {
-                          await api.call('rules.update', {
-                            'ruleId': part.ruleId,
-                            'vehicleId': widget.vehicleId,
-                            'partName': name.text.trim(),
-                            'intervalKm': km.text.trim(),
-                            'intervalMonths': months.text.trim(),
-                          });
-                        }
-                        if (dialogContext.mounted) Navigator.pop(dialogContext);
-                        await _reload();
-                      } on ApiException catch (errorCaught) {
-                        setDialogState(() => error = errorCaught.message);
-                      }
-                    },
+                try {
+                  if (part == null) {
+                    await api.call('rules.create', {
+                      'vehicleId': widget.vehicleId,
+                      'partName': name.text.trim(),
+                      'intervalKm': km.text.trim(),
+                      'intervalMonths': months.text.trim(),
+                    });
+                  } else {
+                    await api.call('rules.update', {
+                      'ruleId': part.ruleId,
+                      'vehicleId': widget.vehicleId,
+                      'partName': name.text.trim(),
+                      'intervalKm': km.text.trim(),
+                      'intervalMonths': months.text.trim(),
+                    });
+                  }
+                  if (dialogContext.mounted) Navigator.pop(dialogContext);
+                  await _reload();
+                } on ApiException catch (errorCaught) {
+                  setDialogState(() => error = errorCaught.message);
+                }
+              },
               child: const Text('Simpan'),
             ),
           ],
@@ -709,54 +737,71 @@ class _ManageRulesSheetState extends State<ManageRulesSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.tokens;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (_parts.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: MotoSpacing.xl),
+            child: Text(
+              'Belum ada komponen. Tambahkan komponen pertama untuk memantau jadwal servis.',
+              textAlign: TextAlign.center,
+              style: MotoType.bodyStyle.copyWith(color: tokens.textSecondary),
+            ),
+          ),
         for (final part in _parts)
-          Card(
-            margin: const EdgeInsets.only(bottom: 8),
-            child: ListTile(
-              title: Text(part.partName),
-              subtitle: Text(
-                '${part.rule.intervalKm == null ? '-' : Format.km(part.rule.intervalKm!)}'
-                ' / ${part.rule.intervalMonths ?? '-'} bulan',
-              ),
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  IconButton(
-                    onPressed: () => _edit(part: part),
-                    icon: const Icon(Icons.edit_outlined),
-                  ),
-                  IconButton(
-                    onPressed: () async {
-                      final ok = await confirmAction(
-                        context,
-                        title: 'Hapus komponen',
-                        message: 'Hapus ${part.partName} dari daftar?',
-                        confirmLabel: 'Hapus',
-                      );
-                      if (!ok || !mounted) return;
-                      try {
-                        await api.call('rules.delete', {
-                          'ruleId': part.ruleId,
-                          'vehicleId': widget.vehicleId,
-                        });
-                        await _reload();
-                      } on ApiException catch (error) {
-                        if (context.mounted) showSnack(context, error.message);
-                      }
-                    },
-                    icon: const Icon(Icons.delete_outline),
-                  ),
-                ],
+          Padding(
+            padding: const EdgeInsets.only(bottom: MotoSpacing.sm),
+            child: MotoCard(
+              child: ListTile(
+                title: Text(part.partName),
+                subtitle: Text(
+                  '${part.rule.intervalKm == null ? '-' : Format.km(part.rule.intervalKm!)}'
+                  ' / ${part.rule.intervalMonths ?? '-'} bulan',
+                ),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: 'Edit ${part.partName}',
+                      onPressed: () => _edit(part: part),
+                      icon: const Icon(Icons.edit_outlined),
+                    ),
+                    IconButton(
+                      tooltip: 'Hapus ${part.partName}',
+                      onPressed: () async {
+                        final ok = await confirmAction(
+                          context,
+                          title: 'Hapus komponen',
+                          message: 'Hapus ${part.partName} dari daftar?',
+                          confirmLabel: 'Hapus',
+                        );
+                        if (!ok || !mounted) return;
+                        try {
+                          await api.call('rules.delete', {
+                            'ruleId': part.ruleId,
+                            'vehicleId': widget.vehicleId,
+                          });
+                          await _reload();
+                        } on ApiException catch (error) {
+                          if (context.mounted) {
+                            showSnack(context, error.message);
+                          }
+                        }
+                      },
+                      icon: const Icon(Icons.delete_outline),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
+        const SizedBox(height: MotoSpacing.xs),
         OutlinedButton.icon(
           onPressed: () => _edit(),
-          icon: const Icon(Icons.add),
+          icon: const Icon(Icons.add_rounded, size: 18),
           label: const Text('Tambah komponen'),
         ),
       ],

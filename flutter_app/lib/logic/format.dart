@@ -43,6 +43,17 @@ class Format {
     return '${date(iso)} $hour:$minute';
   }
 
+  static const _days = [
+    'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu',
+  ];
+  static const _monthsLong = [
+    'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+  ];
+
+  static String fullDate(DateTime date) =>
+      '${_days[date.weekday - 1]}, ${date.day} ${_monthsLong[date.month - 1]} ${date.year}';
+
   static String today() {
     final now = DateTime.now();
     return '${now.year.toString().padLeft(4, '0')}-'

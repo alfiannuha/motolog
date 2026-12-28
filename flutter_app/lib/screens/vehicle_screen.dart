@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../components.dart';
 import '../logic/health.dart';
 import '../main.dart';
 import '../models.dart';
@@ -10,8 +11,17 @@ import 'fuel_tab.dart';
 import 'history_tab.dart';
 
 class VehicleScreen extends StatefulWidget {
-  const VehicleScreen({super.key, required this.vehicleId});
+  const VehicleScreen({
+    super.key,
+    required this.vehicleId,
+    this.vehicles,
+    this.onVehicleSelected,
+  });
   final String vehicleId;
+
+  /// When provided, the app bar shows a vehicle switcher.
+  final List<Vehicle>? vehicles;
+  final ValueChanged<String>? onVehicleSelected;
 
   @override
   State<VehicleScreen> createState() => _VehicleScreenState();
@@ -32,7 +42,9 @@ class _VehicleScreenState extends State<VehicleScreen> {
   Future<void> _load() async {
     setState(() => _error = null);
     try {
-      final data = await api.call('vehicles.detail', {'vehicleId': widget.vehicleId});
+      final data = await api.call('vehicles.detail', {
+        'vehicleId': widget.vehicleId,
+      });
       if (!mounted) return;
       final map = data as Map<String, dynamic>?;
       final vehicleJson = map?['vehicle'] as Map<String, dynamic>?;
@@ -62,8 +74,9 @@ class _VehicleScreenState extends State<VehicleScreen> {
   Future<void> _updateOdometer() async {
     final vehicle = _vehicle;
     if (vehicle == null) return;
-    final controller =
-        TextEditingController(text: vehicle.currentOdometer.toString());
+    final controller = TextEditingController(
+      text: vehicle.currentOdometer.toString(),
+    );
     String? error;
     await showDialog<void>(
       context: context,
@@ -76,7 +89,9 @@ class _VehicleScreenState extends State<VehicleScreen> {
               TextField(
                 controller: controller,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Angka speedometer (km)'),
+                decoration: const InputDecoration(
+                  labelText: 'Angka speedometer (km)',
+                ),
               ),
               if (error != null) ...[
                 const SizedBox(height: 8),
@@ -97,7 +112,8 @@ class _VehicleScreenState extends State<VehicleScreen> {
                   if (dialogContext.mounted) Navigator.pop(dialogContext);
                   await _load();
                 } on ApiException catch (errorCaught) {
-                  if (errorCaught.requiresConfirmation && dialogContext.mounted) {
+                  if (errorCaught.requiresConfirmation &&
+                      dialogContext.mounted) {
                     final confirmed = await confirmAction(
                       dialogContext,
                       title: 'Konfirmasi odometer',
@@ -141,16 +157,22 @@ class _VehicleScreenState extends State<VehicleScreen> {
       length: 3,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(
-            vehicle == null ? 'Kendaraan' : vehicle.name,
-            style: const TextStyle(fontWeight: FontWeight.w700),
-          ),
+          title: widget.vehicles == null || widget.onVehicleSelected == null
+              ? Text(
+                  vehicle == null ? 'Kendaraan' : vehicle.name,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                )
+              : _VehicleSwitcher(
+                  vehicles: widget.vehicles!,
+                  selectedId: widget.vehicleId,
+                  onSelected: widget.onVehicleSelected!,
+                ),
           actions: [
             if (vehicle != null)
               IconButton(
                 tooltip: 'Update KM',
                 onPressed: _updateOdometer,
-                icon: const Icon(Icons.speed),
+                icon: const Icon(Icons.speed_rounded),
               ),
           ],
           bottom: vehicle == null
@@ -164,14 +186,12 @@ class _VehicleScreenState extends State<VehicleScreen> {
                 ),
         ),
         body: vehicle == null
-            ? Center(
-                child: _error == null
-                    ? const CircularProgressIndicator()
-                    : Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: ErrorBox(message: _error!, onRetry: _load),
-                      ),
-              )
+            ? (_error == null
+                  ? const ListSkeleton(count: 3)
+                  : ListView(
+                      padding: const EdgeInsets.all(MotoSpacing.screen),
+                      children: [ErrorBox(message: _error!, onRetry: _load)],
+                    ))
             : KeyedSubtree(
                 key: ValueKey(_version),
                 child: TabBarView(
@@ -199,6 +219,82 @@ class _VehicleScreenState extends State<VehicleScreen> {
                   ],
                 ),
               ),
+      ),
+    );
+  }
+}
+
+class _VehicleSwitcher extends StatelessWidget {
+  const _VehicleSwitcher({
+    required this.vehicles,
+    required this.selectedId,
+    required this.onSelected,
+  });
+
+  final List<Vehicle> vehicles;
+  final String selectedId;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    final selected = vehicles.firstWhere(
+      (vehicle) => vehicle.id == selectedId,
+      orElse: () => vehicles.first,
+    );
+    return PopupMenuButton<String>(
+      tooltip: 'Ganti kendaraan',
+      initialValue: selectedId,
+      onSelected: onSelected,
+      offset: const Offset(0, 48),
+      color: tokens.surfaceAlt,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(MotoDims.controlRadius),
+      ),
+      itemBuilder: (_) => [
+        for (final vehicle in vehicles)
+          PopupMenuItem(
+            value: vehicle.id,
+            child: Row(
+              children: [
+                Icon(
+                  vehicle.id == selectedId
+                      ? Icons.check_circle_rounded
+                      : Icons.two_wheeler_outlined,
+                  size: 18,
+                  color: vehicle.id == selectedId
+                      ? tokens.accent
+                      : tokens.textSecondary,
+                ),
+                const SizedBox(width: MotoSpacing.sm),
+                Flexible(
+                  child: Text(vehicle.name, overflow: TextOverflow.ellipsis),
+                ),
+              ],
+            ),
+          ),
+      ],
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Text(
+              selected.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: MotoType.sectionHeading.copyWith(
+                color: tokens.textPrimary,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          const SizedBox(width: MotoSpacing.xs),
+          Icon(
+            Icons.expand_more_rounded,
+            size: 20,
+            color: tokens.textSecondary,
+          ),
+        ],
       ),
     );
   }

@@ -1,31 +1,28 @@
-<!-- BEGIN:nextjs-agent-rules -->
+# MotoLog — Agent Rules (Flutter)
 
-# This is NOT the Next.js you know
+MotoLog's mobile app is Flutter, located in `flutter_app/`. The Next.js code at the repo root is the legacy web/API backend; do not run its npm checks for Flutter work.
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+## CRITICAL PROTOCOL: PRE-PUSH QUALITY GATE
 
-This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+Every Flutter task MUST conclude with local verification (run inside `flutter_app/`):
 
-<!-- END:nextjs-agent-rules -->
+1. **Analyzer:** `flutter analyze` — 0 issues.
+2. **Tests:** `flutter test` — all pass.
+3. **Build (when shipping):** `flutter build ios --release` — succeeds.
+4. **Secrets Guard:** never commit `.env*` or service keys (`.gitignore`).
 
-### CRITICAL PROTOCOL: PRE-PUSH QUALITY GATE & AUTOMATIC GITHUB SYNC
+Then, when asked to ship or when finishing a task:
 
-Every task assigned to you MUST strictly conclude with our **Verification & Git Push Workflow**. You are not allowed to mark a task as finished without passing local verification and pushing clean code to the target repository.
+1. `git status`
+2. `git add .`
+3. `git commit -m "feat/fix: <description>"`
+4. `git push https://github.com/alfiannuha/motolog.git HEAD`
 
-Target Remote: `https://github.com/alfiannuha/motolog.git`
-Target Branch: `main` (or active working branch)
+Target remote: `https://github.com/alfiannuha/motolog.git` (branch `main` or active working branch).
 
-#### Step 1: Mandatory Zero-Error Quality Gate (Pre-Commit Checks)
-Before staging or committing any code, execute and verify:
-1. **TypeScript Check:** `npx tsc --noEmit` (Must pass with 0 errors).
-2. **Linting Check:** `npm run lint` (Resolve all warnings/errors).
-3. **Build Check:** `npm run build` (Must produce successful standalone/production build).
-4. **Secrets Guard:** Ensure `.env*` and sensitive service role keys are excluded via `.gitignore`.
+## Flutter Rules
 
-#### Step 2: Automated Git Commit & Push Routine
-Once checks pass 100%:
-1. Check status: `git status`
-2. Stage files: `git add .`
-3. Commit with conventional message: `git commit -m "feat/fix: <description>"`
-4. Push to remote: `git push https://github.com/alfiannuha/motolog.git HEAD`
-5. Report final deployment/sync status.
+- Preserve existing business logic, API contracts (`api.call` → `/api/mobile`), models and `setState` architecture.
+- Use the design system in `flutter_app/lib/ui.dart` and reusable widgets in `lib/components.dart`.
+- Respect `context.motionDisabled` (iOS Reduce Motion) for all animations.
+- Never invent business data; unavailable data must be shown as unavailable.

@@ -26,8 +26,13 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>tel</string>
+		<string>maps</string>
+	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>MotoLog memakai lokasi untuk merekam rute perjalanan dan memperkirakan odometer.</string>
+	<string>MotoLog memakai lokasi untuk merekam rute perjalanan, memperkirakan odometer, dan mencari bengkel, tambal ban, SPBU, atau rest area terdekat.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>MotoLog tetap merekam rute perjalanan saat aplikasi berjalan di latar belakang.</string>
 	<key>UIBackgroundModes</key>

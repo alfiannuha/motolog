@@ -2,7 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:motolog/logic/format.dart';
 import 'package:motolog/logic/fuel.dart';
 import 'package:motolog/logic/health.dart';
+import 'package:motolog/logic/nearby.dart';
 import 'package:motolog/logic/trip.dart';
+import 'package:motolog/logic/troubleshooting.dart';
+import 'package:motolog/models.dart';
 
 void main() {
   group('health', () {
@@ -177,12 +180,140 @@ void main() {
     });
   });
 
+  group('nearby', () {
+    test('parses Overpass elements with center and honest missing fields', () {
+      final places = parseOverpassPlaces({
+        'elements': [
+          {
+            'type': 'node',
+            'id': 1,
+            'lat': -6.2,
+            'lon': 106.8,
+            'tags': {
+              'name': 'Bengkel Jaya',
+              'phone': '0812',
+              'opening_hours': 'Mo-Sa 08:00-17:00',
+              'addr:street': 'Jl. Merdeka',
+            },
+          },
+          {
+            'type': 'way',
+            'id': 2,
+            'center': {'lat': -6.21, 'lon': 106.81},
+            'tags': {
+              'amenity': 'fuel',
+              'fuel:diesel': 'yes',
+              'fuel:octane_95': 'yes',
+            },
+          },
+        ],
+      }, category: NearbyCategory.workshop);
+      expect(places, hasLength(2));
+      expect(places[0].name, 'Bengkel Jaya');
+      expect(places[0].phone, '0812');
+      expect(places[0].openingHours, 'Mo-Sa 08:00-17:00');
+      expect(places[0].address, 'Jl. Merdeka');
+      expect(places[1].name, isNull);
+      expect(places[1].phone, isNull);
+      expect(places[1].fuelTypes, containsAll(['Diesel', 'Bensin 95']));
+      expect(places[1].id, 'way/2');
+    });
+
+    test('tire query stays separate from general workshops', () {
+      final tire = buildOverpassQuery(
+        category: NearbyCategory.tireShop,
+        lat: 0,
+        lon: 0,
+        radiusMeters: 3000,
+      );
+      expect(tire, contains('shop"="tyre'));
+      expect(tire, isNot(contains('motorcycle_repair')));
+      final workshop = buildOverpassQuery(
+        category: NearbyCategory.workshop,
+        lat: 0,
+        lon: 0,
+        radiusMeters: 3000,
+      );
+      expect(workshop, contains('motorcycle_repair'));
+      expect(workshop, contains('out center'));
+    });
+
+    test('distance and formatting', () {
+      final d = haversineKm(-6.2, 106.8, -6.2, 106.809);
+      expect(d, closeTo(1.0, 0.05));
+      expect(formatDistance(0.35), '350 m');
+      expect(formatDistance(2.44), '2,4 km');
+    });
+
+    test('open hours parser is conservative', () {
+      final wed = DateTime(2026, 12, 30, 10, 0);
+      expect(isOpenAt('24/7', wed), isTrue);
+      expect(isOpenAt('Mo-Sa 08:00-17:00', wed), isTrue);
+      expect(isOpenAt('Mo-Sa 08:00-17:00', DateTime(2026, 12, 30, 19, 0)), isFalse);
+      expect(isOpenAt('Su 08:00-12:00', wed), isFalse);
+      expect(isOpenAt('buka kalau ramai', wed), isNull);
+      expect(isOpenAt(null, wed), isNull);
+    });
+  });
+
+  group('troubleshooting', () {
+    test('provides 8 flows with safety warnings and steps', () {
+      final flows = buildTroubleshootingFlows();
+      expect(flows, hasLength(8));
+      for (final flow in flows) {
+        expect(flow.safety, isNotEmpty, reason: flow.id);
+        expect(flow.causes, isNotEmpty, reason: flow.id);
+        expect(flow.steps, isNotEmpty, reason: flow.id);
+        expect(flow.recommended, isNotNull, reason: flow.id);
+      }
+    });
+
+    test('hazard prompts exist on fire/fuel/overheat flows', () {
+      final flows = buildTroubleshootingFlows();
+      for (final id in ['overheating', 'out_of_fuel', 'engine_stops']) {
+        final flow = flows.firstWhere((item) => item.id == id);
+        expect(flow.steps.first.hazardPrompt, isNotNull, reason: id);
+      }
+    });
+
+    test('start guidance adapts to transmission type', () {
+      final matic = buildTroubleshootingFlows(transmission: 'matic')
+          .firstWhere((flow) => flow.id == 'wont_start');
+      final manual = buildTroubleshootingFlows(transmission: 'manual')
+          .firstWhere((flow) => flow.id == 'wont_start');
+      final maticDetail = matic.steps.map((step) => step.detail).join(' ');
+      final manualDetail = manual.steps.map((step) => step.detail).join(' ');
+      expect(maticDetail, contains('stand samping'));
+      expect(manualDetail, contains('gigi netral'));
+    });
+  });
+
   group('format', () {
     test('rupiah and km use Indonesian separators', () {
       expect(Format.rupiah(125000), 'Rp125.000');
       expect(Format.km(12000), '12.000 km');
       expect(Format.km(1234.5), '1.234,5 km');
       expect(Format.date('2026-01-05'), '5 Jan 2026');
+      expect(Format.fullDate(DateTime(2026, 12, 28)), 'Senin, 28 Desember 2026');
+    });
+
+    test('parses analytics expense summary', () {
+      final summary = ExpenseSummary.fromJson({
+        'lifetimeTotal': 600000,
+        'averageMonthly': 300000,
+        'costPerKm': 75,
+        'partTotal': 400000,
+        'serviceFeeTotal': 200000,
+        'trackedKm': 8000,
+        'logCount': 3,
+        'monthlyTrend': [
+          {'key': '2026-08', 'month': 'Agu', 'total': 300000},
+        ],
+      });
+      expect(summary.lifetimeTotal, 600000);
+      expect(summary.costPerKm, 75);
+      expect(summary.monthlyTrend.single.month, 'Agu');
+      expect(summary.monthlyTrend.single.total, 300000);
     });
   });
 }

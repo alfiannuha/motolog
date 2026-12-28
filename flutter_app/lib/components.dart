@@ -25,11 +25,11 @@ class _PressableState extends State<Pressable> {
 
   @override
   Widget build(BuildContext context) {
-    final duration = context.motionDuration(const Duration(milliseconds: 100));
+    final duration = context.motionFast;
     return AnimatedScale(
       scale: _pressed ? 0.97 : 1,
       duration: duration,
-      curve: Curves.easeOut,
+      curve: MotoMotion.standardCurve,
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
@@ -53,12 +53,7 @@ class _PressableState extends State<Pressable> {
 }
 
 class MotoCard extends StatelessWidget {
-  const MotoCard({
-    super.key,
-    required this.child,
-    this.padding,
-    this.onTap,
-  });
+  const MotoCard({super.key, required this.child, this.padding, this.onTap});
 
   final Widget child;
   final EdgeInsetsGeometry? padding;
@@ -86,33 +81,132 @@ class PillButton extends StatelessWidget {
     this.onPressed,
     this.icon,
     this.outlined = false,
+    this.loading = false,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
   final bool outlined;
+  final bool loading;
 
   @override
   Widget build(BuildContext context) {
-    final labelWidget = Text(label, textAlign: TextAlign.center);
+    final effectiveOnPressed = loading ? null : onPressed;
+    final labelWidget = AnimatedSwitcher(
+      duration: context.motionFast,
+      child: loading
+          ? const SizedBox(
+              key: ValueKey('loading'),
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : Text(
+              label,
+              key: const ValueKey('label'),
+              textAlign: TextAlign.center,
+            ),
+    );
     final iconData = icon;
     if (outlined) {
       return iconData == null
-          ? OutlinedButton(onPressed: onPressed, child: labelWidget)
+          ? OutlinedButton(onPressed: effectiveOnPressed, child: labelWidget)
           : OutlinedButton.icon(
-              onPressed: onPressed,
+              onPressed: effectiveOnPressed,
               icon: Icon(iconData, size: MotoDims.iconRegular),
               label: labelWidget,
             );
     }
     return iconData == null
-        ? FilledButton(onPressed: onPressed, child: labelWidget)
+        ? FilledButton(onPressed: effectiveOnPressed, child: labelWidget)
         : FilledButton.icon(
-            onPressed: onPressed,
+            onPressed: effectiveOnPressed,
             icon: Icon(iconData, size: MotoDims.iconRegular),
             label: labelWidget,
           );
+  }
+}
+
+/// Subtle repeating halo used for warning/recording emphasis.
+class PulseRing extends StatefulWidget {
+  const PulseRing({super.key, required this.child, required this.color});
+
+  final Widget child;
+  final Color color;
+
+  @override
+  State<PulseRing> createState() => _PulseRingState();
+}
+
+class _PulseRingState extends State<PulseRing>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (context.motionDisabled) {
+      if (_controller.isAnimating) _controller.stop();
+      _controller.value = 0;
+    } else if (!_controller.isAnimating) {
+      _controller.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (context.motionDisabled) {
+      return Stack(
+        alignment: Alignment.center,
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: widget.color.withValues(alpha: 0.35)),
+            ),
+          ),
+          widget.child,
+        ],
+      );
+    }
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        AnimatedBuilder(
+          animation: _controller,
+          builder: (context, _) {
+            final t = Curves.easeOut.transform(_controller.value);
+            return Transform.scale(
+              scale: 1 + 0.5 * t,
+              child: Opacity(
+                opacity: 0.45 * (1 - t),
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: widget.color,
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+        widget.child,
+      ],
+    );
   }
 }
 
@@ -132,7 +226,7 @@ class MotoSegmentedControl extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final index = selectedIndex.clamp(0, labels.length - 1);
-    final motion = context.motionDuration(const Duration(milliseconds: 250));
+    final motion = context.motionStandard;
     return Material(
       color: tokens.surfaceAlt,
       shape: const StadiumBorder(),
@@ -156,7 +250,9 @@ class MotoSegmentedControl extends StatelessWidget {
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         color: tokens.surface,
-                        borderRadius: BorderRadius.circular(MotoDims.pillRadius),
+                        borderRadius: BorderRadius.circular(
+                          MotoDims.pillRadius,
+                        ),
                         border: Border.all(color: tokens.outline),
                       ),
                     ),
@@ -255,13 +351,13 @@ class _SkeletonBoxState extends State<SkeletonBox>
     final base = tokens.surfaceAlt;
     final radius = widget.radius ?? MotoDims.controlRadius;
     Widget box(Color color) => Container(
-          width: widget.width,
-          height: widget.height,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(radius),
-          ),
-        );
+      width: widget.width,
+      height: widget.height,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(radius),
+      ),
+    );
     if (context.motionDisabled) return box(base);
 
     final highlight = Theme.of(context).brightness == Brightness.dark
@@ -286,13 +382,270 @@ class _SkeletonBoxState extends State<SkeletonBox>
   }
 }
 
+class SosPillButton extends StatelessWidget {
+  const SosPillButton({super.key, required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    return Semantics(
+      button: true,
+      label: 'SOS — bantuan darurat',
+      child: Padding(
+        padding: const EdgeInsets.only(right: MotoSpacing.md),
+        child: Pressable(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(MotoDims.pillRadius),
+          child: Container(
+            height: 40,
+            padding: const EdgeInsets.symmetric(horizontal: MotoSpacing.md),
+            decoration: BoxDecoration(
+              color: tokens.statusOverdue.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(MotoDims.pillRadius),
+              border: Border.all(
+                color: tokens.statusOverdue.withValues(alpha: 0.5),
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.sos_rounded, size: 18, color: tokens.statusOverdue),
+                const SizedBox(width: MotoSpacing.xs),
+                Text(
+                  'SOS',
+                  style: MotoType.captionStyle.copyWith(
+                    color: tokens.statusOverdue,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class SectionHeader extends StatelessWidget {
+  const SectionHeader({
+    super.key,
+    required this.title,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  final String title;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            title,
+            style: MotoType.sectionHeading.copyWith(color: tokens.textPrimary),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        if (actionLabel != null && onAction != null)
+          TextButton(
+            onPressed: onAction,
+            style: TextButton.styleFrom(
+              foregroundColor: tokens.accent,
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: MotoSpacing.sm),
+              minimumSize: const Size(MotoDims.minTouch, 36),
+            ),
+            child: Text(
+              actionLabel!,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class StatTile extends StatelessWidget {
+  const StatTile({
+    super.key,
+    required this.label,
+    required this.value,
+    this.unit,
+    this.emphasized = false,
+  });
+
+  final String label;
+  final String value;
+  final String? unit;
+  final bool emphasized;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          label,
+          style: MotoType.captionStyle.copyWith(color: tokens.textSecondary),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        const SizedBox(height: MotoSpacing.xs),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                value,
+                style:
+                    (emphasized ? MotoType.statStyle : MotoType.statSmallStyle)
+                        .copyWith(color: tokens.textPrimary),
+                maxLines: 1,
+              ),
+              if (unit != null) ...[
+                const SizedBox(width: 3),
+                Text(
+                  unit!,
+                  style: MotoType.captionStyle.copyWith(
+                    color: tokens.textSecondary,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class EmptyState extends StatelessWidget {
+  const EmptyState({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.message,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  final IconData icon;
+  final String title;
+  final String message;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: MotoSpacing.xxl,
+        vertical: MotoSpacing.xxxl,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 72,
+            height: 72,
+            decoration: BoxDecoration(
+              color: tokens.surfaceAlt,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              icon,
+              size: MotoDims.iconLarge,
+              color: tokens.textSecondary,
+            ),
+          ),
+          const SizedBox(height: MotoSpacing.lg),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: MotoType.sectionHeading.copyWith(color: tokens.textPrimary),
+          ),
+          const SizedBox(height: MotoSpacing.sm),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: MotoType.bodyStyle.copyWith(color: tokens.textSecondary),
+          ),
+          if (actionLabel != null && onAction != null) ...[
+            const SizedBox(height: MotoSpacing.xl),
+            PillButton(label: actionLabel!, onPressed: onAction),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Placeholder cards shown while a screen loads its first data.
+class ListSkeleton extends StatelessWidget {
+  const ListSkeleton({super.key, this.count = 3, this.padding});
+
+  final int count;
+  final EdgeInsetsGeometry? padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    return ListView.separated(
+      padding:
+          padding ??
+          const EdgeInsets.fromLTRB(
+            MotoSpacing.screen,
+            MotoSpacing.md,
+            MotoSpacing.screen,
+            MotoSpacing.xxxl,
+          ),
+      itemCount: count,
+      separatorBuilder: (_, _) => const SizedBox(height: MotoSpacing.md),
+      itemBuilder: (_, _) => Container(
+        padding: const EdgeInsets.all(MotoSpacing.lg),
+        decoration: BoxDecoration(
+          color: tokens.surface,
+          borderRadius: BorderRadius.circular(MotoDims.cardRadius),
+          border: Border.all(color: tokens.outline),
+        ),
+        child: const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                SkeletonBox(width: 44, height: 44, radius: 22),
+                SizedBox(width: MotoSpacing.md),
+                Expanded(child: SkeletonBox(height: 16)),
+              ],
+            ),
+            SizedBox(height: MotoSpacing.lg),
+            SkeletonBox(width: 160, height: 28, radius: 8),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Fade + 12px rise, staggered 40ms, first 8 items only, plays on first build.
 class EntranceItem extends StatefulWidget {
-  const EntranceItem({
-    super.key,
-    required this.index,
-    required this.child,
-  });
+  const EntranceItem({super.key, required this.index, required this.child});
 
   final int index;
   final Widget child;

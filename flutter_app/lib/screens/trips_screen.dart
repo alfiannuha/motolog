@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../api.dart';
+import '../components.dart';
 import '../logic/format.dart';
 import '../logic/trip.dart';
 import '../main.dart';
@@ -163,7 +164,9 @@ class _TripsScreenState extends State<TripsScreen> {
     });
     try {
       if (!await Geolocator.isLocationServiceEnabled()) {
-        setState(() => _geoError = 'Aktifkan layanan lokasi untuk merekam perjalanan.');
+        setState(
+          () => _geoError = 'Aktifkan layanan lokasi untuk merekam perjalanan.',
+        );
         return;
       }
       var permission = await Geolocator.checkPermission();
@@ -172,8 +175,10 @@ class _TripsScreenState extends State<TripsScreen> {
       }
       if (permission == LocationPermission.denied ||
           permission == LocationPermission.deniedForever) {
-        setState(() => _geoError =
-            'Izin lokasi ditolak. Aktifkan izin lokasi untuk merekam perjalanan.');
+        setState(
+          () => _geoError =
+              'Izin lokasi ditolak. Aktifkan izin lokasi untuk merekam perjalanan.',
+        );
         return;
       }
       _points.clear();
@@ -188,19 +193,25 @@ class _TripsScreenState extends State<TripsScreen> {
       );
       setState(() => _recording = true);
       _positionSub?.cancel();
-      _positionSub = Geolocator.getPositionStream(
-        locationSettings: _locationSettings(),
-      ).listen(
-        _onPosition,
-        onError: (_) {
-          if (mounted) {
-            setState(() => _geoError =
-                'GPS belum menangkap lokasi. Coba di area terbuka.');
-          }
-        },
-      );
+      _positionSub =
+          Geolocator.getPositionStream(
+            locationSettings: _locationSettings(),
+          ).listen(
+            _onPosition,
+            onError: (_) {
+              if (mounted) {
+                setState(
+                  () => _geoError =
+                      'GPS belum menangkap lokasi. Coba di area terbuka.',
+                );
+              }
+            },
+          );
       _ticker?.cancel();
-      _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _updateLive());
+      _ticker = Timer.periodic(
+        const Duration(seconds: 1),
+        (_) => _updateLive(),
+      );
     } catch (_) {
       if (mounted) {
         setState(() => _geoError = 'Gagal memulai GPS. Coba mulai ulang.');
@@ -227,10 +238,14 @@ class _TripsScreenState extends State<TripsScreen> {
     try {
       final result = await api.call('trips.save', {
         'vehicleId': vehicleId,
-        'startedAt':
-            DateTime.fromMillisecondsSinceEpoch(started, isUtc: true).toIso8601String(),
-        'endedAt':
-            DateTime.fromMillisecondsSinceEpoch(ended, isUtc: true).toIso8601String(),
+        'startedAt': DateTime.fromMillisecondsSinceEpoch(
+          started,
+          isUtc: true,
+        ).toIso8601String(),
+        'endedAt': DateTime.fromMillisecondsSinceEpoch(
+          ended,
+          isUtc: true,
+        ).toIso8601String(),
         'points': _points.map((point) => point.toJson()).toList(),
       });
       if (!mounted) return;
@@ -292,229 +307,324 @@ class _TripsScreenState extends State<TripsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final tokens = context.tokens;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Perjalanan', style: TextStyle(fontWeight: FontWeight.w700)),
+        title: Text(
+          'Perjalanan',
+          style: MotoType.sectionHeading.copyWith(
+            color: tokens.textPrimary,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
       ),
       body: _error != null
           ? ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(MotoSpacing.screen),
               children: [ErrorBox(message: _error!, onRetry: _load)],
             )
           : _vehicles == null || _trips == null
-              ? const Center(child: CircularProgressIndicator())
-              : RefreshIndicator(
-                  onRefresh: _load,
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
-                    children: [
-                      _buildRecorder(scheme),
-                      const SizedBox(height: 20),
-                      Text(
-                        'Riwayat perjalanan',
-                        style: Theme.of(context)
-                            .textTheme
-                            .titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w700),
-                      ),
-                      const SizedBox(height: 8),
-                      if (!_ready)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          child: Text(
-                            'Fitur perjalanan belum siap. Jalankan migrasi database add_trips.sql di Supabase.',
-                            style: TextStyle(color: scheme.onSurfaceVariant),
-                          ),
-                        )
-                      else if (_trips!.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          child: Text(
-                            'Belum ada perjalanan tercatat.',
-                            style: TextStyle(color: scheme.onSurfaceVariant),
-                          ),
-                        )
-                      else
-                        for (final trip in _trips!) ...[
-                          _TripCard(trip: trip),
-                          const SizedBox(height: 10),
-                        ],
-                    ],
-                  ),
+          ? const ListSkeleton(count: 3)
+          : RefreshIndicator(
+              onRefresh: _load,
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(
+                  MotoSpacing.screen,
+                  MotoSpacing.md,
+                  MotoSpacing.screen,
+                  MotoSpacing.xxxl,
                 ),
+                children: [
+                  _buildRecorder(tokens),
+                  const SizedBox(height: MotoSpacing.xxl),
+                  const SectionHeader(title: 'Riwayat perjalanan'),
+                  const SizedBox(height: MotoSpacing.sm),
+                  if (!_ready)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: MotoSpacing.md,
+                      ),
+                      child: Text(
+                        'Fitur perjalanan belum siap. Jalankan migrasi database add_trips.sql di Supabase.',
+                        style: MotoType.bodyStyle.copyWith(
+                          color: tokens.textSecondary,
+                        ),
+                      ),
+                    )
+                  else if (_trips!.isEmpty)
+                    EmptyState(
+                      icon: Icons.navigation_rounded,
+                      title: 'Belum ada perjalanan',
+                      message:
+                          'Tekan Mulai untuk merekam rute perjalanan dan memperbarui perkiraan odometer.',
+                    )
+                  else
+                    for (final trip in _trips!) ...[
+                      _TripCard(trip: trip),
+                      const SizedBox(height: MotoSpacing.md),
+                    ],
+                ],
+              ),
+            ),
     );
   }
 
-  Widget _buildRecorder(ColorScheme scheme) {
+  Widget _buildRecorder(MotoLogTokens tokens) {
     final vehicles = _vehicles ?? const <Vehicle>[];
     final selected = _selectedVehicle;
     final accuracyLabel = _lastAccuracy == null
         ? 'Mencari sinyal GPS…'
         : _lastAccuracy! > gpsMaxAccuracyM
-            ? 'Sinyal lemah (±${_lastAccuracy!.round()} m) — titik dibuang'
-            : 'GPS aktif (±${_lastAccuracy!.round()} m)';
-    return Card(
+        ? 'Sinyal lemah (±${_lastAccuracy!.round()} m) — titik dibuang'
+        : 'GPS aktif (±${_lastAccuracy!.round()} m)';
+    return MotoCard(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(MotoSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Row(
+            Row(
               children: [
-                Icon(Icons.navigation_outlined, size: 20),
-                SizedBox(width: 8),
-                Text(
-                  'Rekam perjalanan',
-                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                if (_recording)
+                  PulseRing(
+                    color: tokens.statusOverdue,
+                    child: Semantics(
+                      label: 'Sedang merekam',
+                      child: Container(
+                        width: 12,
+                        height: 12,
+                        decoration: BoxDecoration(
+                          color: tokens.statusOverdue,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  Icon(
+                    Icons.navigation_rounded,
+                    size: 20,
+                    color: tokens.accent,
+                  ),
+                const SizedBox(width: MotoSpacing.sm),
+                Expanded(
+                  child: Text(
+                    'Rekam perjalanan',
+                    style: MotoType.cardTitle.copyWith(
+                      color: tokens.textPrimary,
+                      fontSize: MotoType.title,
+                    ),
+                  ),
                 ),
+                if (_recording)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: MotoSpacing.sm,
+                      vertical: MotoSpacing.xs,
+                    ),
+                    decoration: BoxDecoration(
+                      color: tokens.statusOverdue.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(MotoDims.pillRadius),
+                    ),
+                    child: Text(
+                      'Merekam',
+                      style: MotoType.captionStyle.copyWith(
+                        color: tokens.statusOverdue,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  )
+                else if (_saving)
+                  Text(
+                    'Menyimpan…',
+                    style: MotoType.captionStyle.copyWith(
+                      color: tokens.textSecondary,
+                    ),
+                  ),
               ],
             ),
-            const SizedBox(height: 12),
-            if (!_recording && !_saving) ...[
-              if (vehicles.isEmpty)
-                Text(
-                  'Tambahkan kendaraan terlebih dahulu.',
-                  style: TextStyle(color: scheme.onSurfaceVariant),
-                )
-              else ...[
-                DropdownButtonFormField<String>(
-                  initialValue: _vehicleId,
-                  decoration: const InputDecoration(labelText: 'Kendaraan'),
-                  items: [
-                    for (final vehicle in vehicles)
-                      DropdownMenuItem(value: vehicle.id, child: Text(vehicle.name)),
-                  ],
-                  onChanged: (value) => setState(() => _vehicleId = value),
-                ),
-                if (selected != null) ...[
-                  const SizedBox(height: 10),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Perkiraan odometer',
-                        style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
+            const SizedBox(height: MotoSpacing.md),
+            AnimatedSwitcher(
+              duration: context.motionStandard,
+              switchInCurve: MotoMotion.standardCurve,
+              switchOutCurve: Curves.easeInCubic,
+              child: (!_recording && !_saving)
+                  ? KeyedSubtree(
+                      key: const ValueKey('idle'),
+                      child: _buildIdleRecorder(tokens, vehicles, selected),
+                    )
+                  : KeyedSubtree(
+                      key: const ValueKey('active'),
+                      child: _buildActiveRecorder(
+                        tokens,
+                        selected,
+                        accuracyLabel,
                       ),
-                      Text(
-                        Format.km(selected.displayOdometer),
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                    ],
-                  ),
-                ],
-                const SizedBox(height: 12),
-                FilledButton.icon(
-                  onPressed: _start,
-                  icon: const Icon(Icons.play_arrow),
-                  label: const Text('Mulai'),
-                ),
-              ],
-              if (_geoError != null) ...[
-                const SizedBox(height: 10),
-                ErrorBox(message: _geoError!),
-              ],
-              if (_saveError != null) ...[
-                const SizedBox(height: 10),
-                ErrorBox(message: _saveError!),
-              ],
-            ] else ...[
-              if (selected != null)
-                Text(
-                  selected.name,
-                  style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
-                ),
-              const SizedBox(height: 6),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Jarak',
-                        style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
-                      ),
-                      Text(
-                        formatTripDistance(_stats.distanceM),
-                        style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
-                      ),
-                    ],
-                  ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        'Durasi',
-                        style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
-                      ),
-                      Text(
-                        formatTripDuration(_stats.durationS),
-                        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  _MiniStat(label: 'Rata-rata', value: formatTripSpeed(_stats.avgSpeedKmh)),
-                  _MiniStat(label: 'Tertinggi', value: formatTripSpeed(_stats.maxSpeedKmh)),
-                  _MiniStat(label: 'Titik GPS', value: '${_points.length}'),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Text(
-                accuracyLabel,
-                style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-              ),
-              if (_gaps > 0)
-                Text(
-                  '$_gaps celah sinyal ditandai',
-                  style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-                ),
-              if (_geoError != null) ...[
-                const SizedBox(height: 8),
-                ErrorBox(message: _geoError!),
-              ],
-              if (_saveError != null) ...[
-                const SizedBox(height: 8),
-                ErrorBox(message: _saveError!),
-              ],
-              const SizedBox(height: 10),
-              Text(
-                'Rekaman tetap berjalan di latar belakang lewat aplikasi MotoLog. Saat disimpan, 200 m awal dan akhir rute disembunyikan.',
-                style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-              ),
-              const SizedBox(height: 12),
-              if (_saving)
-                const FilledButton(
-                  onPressed: null,
-                  child: SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                )
-              else ...[
-                FilledButton.icon(
-                  onPressed: _finish,
-                  icon: const Icon(Icons.stop),
-                  label: const Text('Selesai'),
-                ),
-                const SizedBox(height: 8),
-                OutlinedButton(
-                  onPressed: _discard,
-                  child: const Text('Buang'),
-                ),
-              ],
-            ],
+                    ),
+            ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildIdleRecorder(
+    MotoLogTokens tokens,
+    List<Vehicle> vehicles,
+    Vehicle? selected,
+  ) {
+    return Column(
+      key: const ValueKey('idle-body'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (vehicles.isEmpty)
+          Text(
+            'Tambahkan kendaraan terlebih dahulu di tab Garasi.',
+            style: MotoType.bodyStyle.copyWith(color: tokens.textSecondary),
+          )
+        else ...[
+          DropdownButtonFormField<String>(
+            initialValue: _vehicleId,
+            decoration: const InputDecoration(labelText: 'Kendaraan'),
+            items: [
+              for (final vehicle in vehicles)
+                DropdownMenuItem(value: vehicle.id, child: Text(vehicle.name)),
+            ],
+            onChanged: (value) => setState(() => _vehicleId = value),
+          ),
+          if (selected != null) ...[
+            const SizedBox(height: MotoSpacing.md),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Perkiraan odometer',
+                  style: MotoType.captionStyle.copyWith(
+                    color: tokens.textSecondary,
+                  ),
+                ),
+                const SizedBox(width: MotoSpacing.sm),
+                Flexible(
+                  child: Text(
+                    Format.km(selected.displayOdometer),
+                    textAlign: TextAlign.right,
+                    style: MotoType.cardTitle.copyWith(
+                      color: tokens.textPrimary,
+                      fontSize: MotoType.body,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          const SizedBox(height: MotoSpacing.lg),
+          PillButton(
+            label: 'Mulai',
+            icon: Icons.play_arrow_rounded,
+            onPressed: _start,
+          ),
+        ],
+        if (_geoError != null) ...[
+          const SizedBox(height: MotoSpacing.md),
+          ErrorBox(message: _geoError!),
+        ],
+        if (_saveError != null) ...[
+          const SizedBox(height: MotoSpacing.md),
+          ErrorBox(message: _saveError!),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildActiveRecorder(
+    MotoLogTokens tokens,
+    Vehicle? selected,
+    String accuracyLabel,
+  ) {
+    return Column(
+      key: const ValueKey('active-body'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (selected != null)
+          Text(
+            selected.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: MotoType.captionStyle.copyWith(color: tokens.textSecondary),
+          ),
+        const SizedBox(height: MotoSpacing.sm),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              flex: 3,
+              child: StatTile(
+                label: 'Jarak',
+                value: formatTripDistance(_stats.distanceM),
+                emphasized: true,
+              ),
+            ),
+            Expanded(
+              flex: 2,
+              child: StatTile(
+                label: 'Durasi',
+                value: formatTripDuration(_stats.durationS),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: MotoSpacing.md),
+        Wrap(
+          spacing: MotoSpacing.xl,
+          runSpacing: MotoSpacing.sm,
+          children: [
+            _MiniStat(
+              label: 'Rata-rata',
+              value: formatTripSpeed(_stats.avgSpeedKmh),
+            ),
+            _MiniStat(
+              label: 'Tertinggi',
+              value: formatTripSpeed(_stats.maxSpeedKmh),
+            ),
+            _MiniStat(label: 'Titik GPS', value: '${_points.length}'),
+          ],
+        ),
+        const SizedBox(height: MotoSpacing.md),
+        Text(
+          accuracyLabel,
+          style: MotoType.captionStyle.copyWith(color: tokens.textSecondary),
+        ),
+        if (_gaps > 0)
+          Text(
+            '$_gaps celah sinyal ditandai',
+            style: MotoType.captionStyle.copyWith(color: tokens.textMuted),
+          ),
+        if (_geoError != null) ...[
+          const SizedBox(height: MotoSpacing.sm),
+          ErrorBox(message: _geoError!),
+        ],
+        if (_saveError != null) ...[
+          const SizedBox(height: MotoSpacing.sm),
+          ErrorBox(message: _saveError!),
+        ],
+        const SizedBox(height: MotoSpacing.md),
+        Text(
+          'Rekaman tetap berjalan di latar belakang lewat aplikasi MotoLog. Saat disimpan, 200 m awal dan akhir rute disembunyikan.',
+          style: MotoType.captionStyle.copyWith(color: tokens.textMuted),
+        ),
+        const SizedBox(height: MotoSpacing.lg),
+        PillButton(
+          label: 'Selesai',
+          icon: Icons.stop_rounded,
+          loading: _saving,
+          onPressed: _finish,
+        ),
+        const SizedBox(height: MotoSpacing.sm),
+        OutlinedButton(
+          onPressed: _saving ? null : _discard,
+          child: const Text('Buang'),
+        ),
+      ],
     );
   }
 }
@@ -526,12 +636,26 @@ class _MiniStat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final tokens = context.tokens;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Text(label, style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
-        Text(value, style: const TextStyle(fontWeight: FontWeight.w700)),
+        Text(
+          label,
+          style: MotoType.captionStyle.copyWith(
+            fontSize: 12,
+            color: tokens.textSecondary,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          style: MotoType.cardTitle.copyWith(
+            color: tokens.textPrimary,
+            fontSize: MotoType.body,
+          ),
+        ),
       ],
     );
   }
@@ -543,33 +667,50 @@ class _TripCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Card(
+    final tokens = context.tokens;
+    return MotoCard(
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(MotoSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
                   child: Text(
                     trip.vehicleName ?? 'Perjalanan',
-                    style: const TextStyle(fontWeight: FontWeight.w700),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: MotoType.cardTitle.copyWith(
+                      color: tokens.textPrimary,
+                      fontSize: MotoType.title,
+                    ),
                   ),
                 ),
+                const SizedBox(width: MotoSpacing.sm),
                 Text(
                   Format.dateTime(trip.startedAt),
-                  style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                  style: MotoType.captionStyle.copyWith(
+                    fontSize: 12,
+                    color: tokens.textSecondary,
+                  ),
                 ),
               ],
             ),
-            const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            const SizedBox(height: MotoSpacing.md),
+            Wrap(
+              spacing: MotoSpacing.xl,
+              runSpacing: MotoSpacing.sm,
               children: [
-                _MiniStat(label: 'Jarak', value: formatTripDistance(trip.distanceM)),
-                _MiniStat(label: 'Durasi', value: formatTripDuration(trip.durationS)),
+                _MiniStat(
+                  label: 'Jarak',
+                  value: formatTripDistance(trip.distanceM),
+                ),
+                _MiniStat(
+                  label: 'Durasi',
+                  value: formatTripDuration(trip.durationS),
+                ),
                 _MiniStat(
                   label: 'Rata-rata',
                   value: formatTripSpeed(trip.avgSpeedKmh),

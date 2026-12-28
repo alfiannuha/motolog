@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../components.dart';
 import '../logic/format.dart';
 import '../logic/fuel.dart';
 import '../models.dart';
@@ -52,7 +53,7 @@ class _FuelTabState extends State<FuelTab> {
     await showFormDialog(
       context: context,
       title: 'Catat BBM',
-      builder: (sheetContext) => _FuelForm(
+      builder: (sheetContext) => FuelForm(
         vehicleId: widget.vehicleId,
         odometer: widget.odometer,
         onSaved: () {
@@ -64,14 +65,22 @@ class _FuelTabState extends State<FuelTab> {
     );
   }
 
-  Future<void> _delete(FuelLog log) async {
-    final ok = await confirmAction(
+  Future<bool> _confirmDelete(FuelLog log) async {
+    return confirmAction(
       context,
       title: 'Hapus catatan BBM',
       message: 'Hapus pengisian ${Format.date(log.logDate)}?',
       confirmLabel: 'Hapus',
     );
+  }
+
+  Future<void> _delete(FuelLog log) async {
+    final ok = await _confirmDelete(log);
     if (!ok || !mounted) return;
+    await _deleteSilently(log);
+  }
+
+  Future<void> _deleteSilently(FuelLog log) async {
     try {
       await api.call('fuel.delete', {
         'logId': log.id,
@@ -79,89 +88,111 @@ class _FuelTabState extends State<FuelTab> {
       });
       await _load();
       await widget.onChanged();
+      if (mounted) showSnack(context, 'Catatan BBM dihapus');
     } on ApiException catch (error) {
-      if (mounted) showSnack(context, error.message);
+      if (mounted) {
+        showSnack(context, error.message);
+        await _load();
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final tokens = context.tokens;
     if (_error != null) {
       return ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(MotoSpacing.screen),
         children: [ErrorBox(message: _error!, onRetry: _load)],
       );
     }
     final logs = _logs;
-    if (logs == null) return const Center(child: CircularProgressIndicator());
-    final stats = buildFuelStats(logs
-        .map((log) => FuelLogInput(
+    if (logs == null) return const ListSkeleton(count: 3);
+    final stats = buildFuelStats(
+      logs
+          .map(
+            (log) => FuelLogInput(
               odometer: log.odometer,
               liters: log.liters,
               totalCost: log.totalCost,
               isFullTank: log.isFullTank,
               logDate: log.logDate,
-            ))
-        .toList());
+            ),
+          )
+          .toList(),
+    );
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+        padding: const EdgeInsets.fromLTRB(
+          MotoSpacing.screen,
+          MotoSpacing.md,
+          MotoSpacing.screen,
+          MotoSpacing.xxxl,
+        ),
         children: [
-          Card(
+          MotoCard(
             child: Padding(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(MotoSpacing.lg),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Text(
                           'Konsumsi BBM',
-                          style: TextStyle(fontWeight: FontWeight.w700),
+                          style: MotoType.sectionHeading.copyWith(
+                            color: tokens.textPrimary,
+                          ),
                         ),
                       ),
                       FilledButton.icon(
                         onPressed: _openAdd,
-                        icon: const Icon(Icons.add, size: 16),
+                        icon: const Icon(Icons.add_rounded, size: 18),
                         label: const Text('Catat'),
                         style: FilledButton.styleFrom(
-                          minimumSize: const Size(0, 36),
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          minimumSize: const Size(0, 40),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: MotoSpacing.md,
+                          ),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: MotoSpacing.lg),
                   Wrap(
-                    spacing: 18,
-                    runSpacing: 10,
+                    spacing: MotoSpacing.xl,
+                    runSpacing: MotoSpacing.md,
                     children: [
-                      _Stat(
+                      StatTile(
                         label: 'Rata-rata',
                         value: stats.averageKmPerLiter == null
                             ? '-'
-                            : '${Format.number(stats.averageKmPerLiter!, decimals: 1)} km/L',
+                            : Format.number(
+                                stats.averageKmPerLiter!,
+                                decimals: 1,
+                              ),
+                        unit: stats.averageKmPerLiter == null ? null : 'km/L',
+                        emphasized: true,
                       ),
-                      _Stat(
+                      StatTile(
                         label: 'Terakhir',
                         value: stats.lastKmPerLiter == null
                             ? '-'
                             : '${Format.number(stats.lastKmPerLiter!, decimals: 1)} km/L',
                       ),
-                      _Stat(
+                      StatTile(
                         label: 'Biaya/km',
                         value: stats.costPerKm == null
                             ? '-'
                             : Format.rupiah(stats.costPerKm!),
                       ),
-                      _Stat(
+                      StatTile(
                         label: 'Total',
                         value: Format.rupiah(stats.totalCost),
                       ),
-                      _Stat(
+                      StatTile(
                         label: 'Jarak tercatat',
                         value: Format.km(stats.trackedKm),
                       ),
@@ -171,45 +202,45 @@ class _FuelTabState extends State<FuelTab> {
               ),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: MotoSpacing.md),
           if (logs.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 32),
-              child: Center(
-                child: Text(
-                  'Belum ada catatan BBM.',
-                  style: TextStyle(color: scheme.onSurfaceVariant),
-                ),
-              ),
+            EmptyState(
+              icon: Icons.local_gas_station_rounded,
+              title: 'Belum ada catatan BBM',
+              message:
+                  'Catat pengisian bahan bakar untuk menghitung konsumsi dan biaya per km.',
+              actionLabel: 'Catat BBM',
+              onAction: _openAdd,
             )
           else
-            for (final log in logs) ...[
-              Card(
-                child: ListTile(
-                  title: Text(
-                    '${Format.km(log.odometer)} · ${Format.number(log.liters, decimals: 2)} L',
+            for (var i = 0; i < logs.length; i++) ...[
+              Dismissible(
+                key: ValueKey('fuel-${logs[i].id}'),
+                direction: DismissDirection.endToStart,
+                background: Container(
+                  alignment: Alignment.centerRight,
+                  padding: const EdgeInsets.only(right: MotoSpacing.lg),
+                  decoration: BoxDecoration(
+                    color: tokens.statusOverdue.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(MotoDims.cardRadius),
                   ),
-                  subtitle: Text(
-                    '${Format.date(log.logDate)}'
-                    '${log.fuelType == null || log.fuelType!.isEmpty ? '' : ' · ${log.fuelType}'}'
-                    '${log.isFullTank ? ' · Full tank' : ''}',
-                  ),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        Format.rupiah(log.totalCost),
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      IconButton(
-                        onPressed: () => _delete(log),
-                        icon: const Icon(Icons.delete_outline),
-                      ),
-                    ],
+                  child: Icon(
+                    Icons.delete_outline_rounded,
+                    color: tokens.statusOverdue,
                   ),
                 ),
+                confirmDismiss: (_) => _confirmDelete(logs[i]),
+                onDismissed: (_) {
+                  final log = logs[i];
+                  setState(() => _logs = [...logs]..remove(log));
+                  _deleteSilently(log);
+                },
+                child: _FuelLogCard(
+                  log: logs[i],
+                  onDelete: () => _delete(logs[i]),
+                ),
               ),
-              const SizedBox(height: 8),
+              if (i < logs.length - 1) const SizedBox(height: MotoSpacing.sm),
             ],
         ],
       ),
@@ -217,31 +248,98 @@ class _FuelTabState extends State<FuelTab> {
   }
 }
 
-class _Stat extends StatelessWidget {
-  const _Stat({required this.label, required this.value});
-  final String label;
-  final String value;
+class _FuelLogCard extends StatelessWidget {
+  const _FuelLogCard({required this.log, required this.onDelete});
+
+  final FuelLog log;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 11,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
+    final tokens = context.tokens;
+    final fuelType = log.fuelType;
+    return MotoCard(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          MotoSpacing.lg,
+          MotoSpacing.md,
+          MotoSpacing.sm,
+          MotoSpacing.md,
         ),
-        Text(value, style: const TextStyle(fontWeight: FontWeight.w700)),
-      ],
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: tokens.surfaceAlt,
+                borderRadius: BorderRadius.circular(MotoDims.controlRadius),
+              ),
+              child: Icon(
+                Icons.local_gas_station_rounded,
+                size: 20,
+                color: tokens.accent,
+              ),
+            ),
+            const SizedBox(width: MotoSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${Format.km(log.odometer)} · ${Format.number(log.liters, decimals: 2)} L',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: MotoType.cardTitle.copyWith(
+                      color: tokens.textPrimary,
+                      fontSize: MotoType.title,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${Format.date(log.logDate)}'
+                    '${fuelType == null || fuelType.isEmpty ? '' : ' · $fuelType'}'
+                    '${log.isFullTank ? ' · Full tank' : ''}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: MotoType.captionStyle.copyWith(
+                      color: tokens.textSecondary,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: MotoSpacing.sm),
+            Text(
+              Format.rupiah(log.totalCost),
+              style: MotoType.cardTitle.copyWith(
+                color: tokens.textPrimary,
+                fontSize: MotoType.title,
+              ),
+            ),
+            IconButton(
+              tooltip: 'Hapus catatan BBM',
+              onPressed: onDelete,
+              icon: const Icon(Icons.delete_outline_rounded, size: 20),
+              color: tokens.textMuted,
+              constraints: const BoxConstraints(
+                minWidth: MotoDims.minTouch,
+                minHeight: MotoDims.minTouch,
+              ),
+              padding: EdgeInsets.zero,
+              visualDensity: VisualDensity.compact,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
 
-class _FuelForm extends StatefulWidget {
-  const _FuelForm({
+class FuelForm extends StatefulWidget {
+  const FuelForm({
+    super.key,
     required this.vehicleId,
     required this.odometer,
     required this.onSaved,
@@ -251,10 +349,10 @@ class _FuelForm extends StatefulWidget {
   final VoidCallback onSaved;
 
   @override
-  State<_FuelForm> createState() => _FuelFormState();
+  State<FuelForm> createState() => _FuelFormState();
 }
 
-class _FuelFormState extends State<_FuelForm> {
+class _FuelFormState extends State<FuelForm> {
   final _odometer = TextEditingController();
   final _price = TextEditingController();
   final _cost = TextEditingController();
@@ -313,31 +411,24 @@ class _FuelFormState extends State<_FuelForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: InkWell(
-                onTap: () async {
-                  final picked = await pickDateString(context, initial: _date);
-                  if (picked != null) setState(() => _date = picked);
-                },
-                child: InputDecorator(
-                  decoration: const InputDecoration(labelText: 'Tanggal'),
-                  child: Text(_date),
-                ),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: TextField(
-                controller: _odometer,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Odometer (km)'),
-              ),
-            ),
-          ],
+        InkWell(
+          borderRadius: BorderRadius.circular(MotoDims.controlRadius),
+          onTap: () async {
+            final picked = await pickDateString(context, initial: _date);
+            if (picked != null) setState(() => _date = picked);
+          },
+          child: InputDecorator(
+            decoration: const InputDecoration(labelText: 'Tanggal'),
+            child: Text(_date),
+          ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: MotoSpacing.md),
+        TextField(
+          controller: _odometer,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(labelText: 'Odometer (km)'),
+        ),
+        const SizedBox(height: MotoSpacing.md),
         Row(
           children: [
             Expanded(
@@ -347,7 +438,7 @@ class _FuelFormState extends State<_FuelForm> {
                 decoration: const InputDecoration(labelText: 'Harga / liter'),
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: MotoSpacing.md),
             Expanded(
               child: TextField(
                 controller: _cost,
@@ -357,12 +448,12 @@ class _FuelFormState extends State<_FuelForm> {
             ),
           ],
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: MotoSpacing.md),
         TextField(
           controller: _fuelType,
           decoration: const InputDecoration(labelText: 'Jenis BBM'),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: MotoSpacing.xs),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: const Text('Full tank'),
@@ -374,20 +465,11 @@ class _FuelFormState extends State<_FuelForm> {
           decoration: const InputDecoration(labelText: 'Catatan (opsional)'),
         ),
         if (_error != null) ...[
-          const SizedBox(height: 10),
+          const SizedBox(height: MotoSpacing.md),
           ErrorBox(message: _error!),
         ],
-        const SizedBox(height: 12),
-        FilledButton(
-          onPressed: _busy ? null : _save,
-          child: _busy
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Text('Simpan BBM'),
-        ),
+        const SizedBox(height: MotoSpacing.lg),
+        PillButton(label: 'Simpan BBM', loading: _busy, onPressed: _save),
       ],
     );
   }
