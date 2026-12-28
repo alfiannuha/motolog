@@ -5,6 +5,8 @@ import { ACCESS_COOKIE, isValidAccessToken } from '@/lib/access'
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
   if (pathname === '/api/push/check') return NextResponse.next()
+  // /api/mobile/route.ts checks its own PIN bearer token for the Flutter app.
+  if (pathname === '/api/mobile') return NextResponse.next()
 
   const unlocked = isValidAccessToken(request.cookies.get(ACCESS_COOKIE)?.value)
 
