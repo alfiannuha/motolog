@@ -50,6 +50,14 @@ export function NotificationToggle() {
     if (!VAPID_PUBLIC_KEY || busy || denied) return
     setBusy(true)
     try {
+      // Ask for permission inside the tap before any await so iOS keeps the
+      // user gesture that Web Push requires.
+      const permission =
+        Notification.permission === 'granted'
+          ? 'granted'
+          : await Notification.requestPermission()
+      if (permission !== 'granted') return
+
       const registration = await navigator.serviceWorker.register('/sw.js')
       const existing = await registration.pushManager.getSubscription()
 
@@ -59,9 +67,6 @@ export function NotificationToggle() {
         setSubscribed(false)
         return
       }
-
-      const permission = await Notification.requestPermission()
-      if (permission !== 'granted') return
 
       const subscription = await registration.pushManager.subscribe({
         userVisibleOnly: true,
@@ -82,8 +87,8 @@ export function NotificationToggle() {
   const label = denied
     ? 'Notifikasi diblokir — pengingat di aplikasi tetap aktif'
     : subscribed
-      ? 'Notifikasi servis aktif'
-      : 'Aktifkan notifikasi servis'
+      ? 'Pengingat aktif'
+      : 'Aktifkan pengingat'
 
   return (
     <button
@@ -93,7 +98,7 @@ export function NotificationToggle() {
       aria-pressed={subscribed}
       aria-label={label}
       title={label}
-      className="flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-lg border border-border px-3 py-2 text-base font-medium hover:bg-muted disabled:opacity-50  hover:bg-muted"
+      className="flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-lg border border-border px-3 py-2 text-base font-medium hover:bg-muted disabled:opacity-50"
     >
       {busy ? (
         <Loader2 className="size-4 animate-spin" />
@@ -102,9 +107,7 @@ export function NotificationToggle() {
       ) : (
         <BellOff className="size-4" />
       )}
-      <span className={denied ? 'inline' : 'hidden sm:inline'}>
-        {denied ? 'Notifikasi diblokir' : label}
-      </span>
+      <span>{denied ? 'Notifikasi diblokir' : label}</span>
     </button>
   )
 }

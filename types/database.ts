@@ -354,6 +354,42 @@ export interface Database {
         }
         Relationships: []
       }
+      push_alert_state: {
+        Row: {
+          vehicle_id: string
+          rule_id: string
+          status: string
+          notified_at: string
+        }
+        Insert: {
+          vehicle_id: string
+          rule_id: string
+          status: string
+          notified_at?: string
+        }
+        Update: {
+          vehicle_id?: string
+          rule_id?: string
+          status?: string
+          notified_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'push_alert_state_vehicle_id_fkey'
+            columns: ['vehicle_id']
+            isOneToOne: false
+            referencedRelation: 'vehicles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'push_alert_state_rule_id_fkey'
+            columns: ['rule_id']
+            isOneToOne: false
+            referencedRelation: 'maintenance_rules'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       vehicle_specs: {
         Row: {
           id: string
