@@ -1,6 +1,8 @@
-import { ArrowRight, CheckCircle2, MapPin } from 'lucide-react'
+import { ArrowRight, CheckCircle2, Lock, MapPin } from 'lucide-react'
 import Link from 'next/link'
 import { connection } from 'next/server'
+
+import { lockApp } from '@/actions/access'
 
 import { getVehicleForecast } from '@/actions/forecast'
 import { getVehicleDetailWithRules } from '@/actions/maintenance'
@@ -59,6 +61,17 @@ export default async function DashboardPage({
           </Button>
           <NotificationToggle />
           {vehicles.length > 0 ? <NewVehicleDialog /> : null}
+          <form action={lockApp}>
+            <Button
+              type="submit"
+              variant="outline"
+              aria-label="Kunci aplikasi"
+              title="Kunci aplikasi"
+            >
+              <Lock className="size-4" aria-hidden="true" />
+              Kunci
+            </Button>
+          </form>
         </div>
       </header>
 
