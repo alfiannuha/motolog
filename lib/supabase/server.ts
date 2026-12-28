@@ -1,6 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
 
-import { requireUser } from '@/lib/supabase/auth'
 import type { Database } from '@/types/database'
 
 export function createServiceClient() {
@@ -18,9 +17,6 @@ export function createServiceClient() {
   })
 }
 
-// Every data read/write goes through here, so auth is enforced at the data
-// source as well as in proxy.ts, pages, API routes and server actions.
 export async function createServerClient() {
-  await requireUser()
   return createServiceClient()
 }

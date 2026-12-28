@@ -2,7 +2,6 @@ import type { NextRequest } from 'next/server'
 
 import { getVehiclePassportData } from '@/actions/passport'
 import { renderPassportPdf } from '@/components/vehicles/passport-document'
-import { getAuthUser } from '@/lib/supabase/auth'
 
 export const runtime = 'nodejs'
 
@@ -10,10 +9,6 @@ export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  if (!(await getAuthUser())) {
-    return Response.json({ error: 'Unauthorized' }, { status: 401 })
-  }
-
   const { id } = await params
 
   const data = await getVehiclePassportData(id)

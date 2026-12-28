@@ -2,7 +2,6 @@ import { ArrowRight, CheckCircle2, MapPin } from 'lucide-react'
 import Link from 'next/link'
 import { connection } from 'next/server'
 
-import { logout } from '@/actions/auth'
 import { getVehicleForecast } from '@/actions/forecast'
 import { getVehicleDetailWithRules } from '@/actions/maintenance'
 import { getVehicles } from '@/actions/vehicles'
@@ -60,11 +59,6 @@ export default async function DashboardPage({
           </Button>
           <NotificationToggle />
           {vehicles.length > 0 ? <NewVehicleDialog /> : null}
-          <form action={logout}>
-            <Button type="submit" variant="outline" aria-label="Keluar" title="Keluar">
-              Keluar
-            </Button>
-          </form>
         </div>
       </header>
 
