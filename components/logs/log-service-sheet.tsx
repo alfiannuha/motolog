@@ -371,7 +371,11 @@ export function LogServiceSheet({
         <div className="grid grid-cols-1 gap-2">
           <span className="text-base font-medium">Komponen</span>
           {parts.length > 0 ? (
-            <div className="grid grid-cols-2 gap-2" role="group" aria-label="Pilih komponen">
+            <div
+              className="grid grid-cols-1 gap-2 sm:grid-cols-2"
+              role="group"
+              aria-label="Pilih komponen"
+            >
               {parts.map((part) => {
                 const checked = selectedIds.has(part.ruleId)
                 return (
