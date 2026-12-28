@@ -242,7 +242,11 @@ async function bumpVehicleOdometer(
   if (vehicle && odometer > vehicle.current_odometer) {
     await supabase
       .from('vehicles')
-      .update({ current_odometer: odometer, updated_at: new Date().toISOString() })
+      .update({
+        current_odometer: odometer,
+        estimated_odometer: null,
+        updated_at: new Date().toISOString(),
+      })
       .eq('id', vehicleId)
   }
 }

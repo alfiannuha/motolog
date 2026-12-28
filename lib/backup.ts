@@ -8,6 +8,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 export const BACKUP_TABLES = [
   'vehicles',
+  'trips',
   'maintenance_rules',
   'maintenance_logs',
   'maintenance_log_items',
@@ -35,8 +36,21 @@ export const BACKUP_COLUMNS: Record<BackupTable, readonly string[]> = {
     'odometer_correction_reason',
     'odometer_correction_at',
     'estimated_daily_km',
+    'estimated_odometer',
     'created_at',
     'updated_at',
+  ],
+  trips: [
+    'id',
+    'vehicle_id',
+    'started_at',
+    'ended_at',
+    'distance_m',
+    'duration_s',
+    'avg_speed_kmh',
+    'max_speed_kmh',
+    'route_points',
+    'created_at',
   ],
   maintenance_rules: [
     'id',

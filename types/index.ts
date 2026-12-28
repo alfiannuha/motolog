@@ -1,5 +1,6 @@
 export type { Database, Tables, VehicleType, TransmissionType, ItemType } from './database'
 export type { HealthStatus, PartStatus } from '@/lib/maintenance-health'
+export type { GpsFix, TripPoint } from '@/lib/trip'
 export type {
   ExpenseSummary,
   MonthlySpendPoint,
@@ -9,6 +10,7 @@ import type { Tables } from './database'
 import type { PartStatus } from '@/lib/maintenance-health'
 
 export type Vehicle = Tables<'vehicles'>
+export type Trip = Tables<'trips'>
 export type MaintenanceRule = Tables<'maintenance_rules'>
 export type MaintenanceLog = Tables<'maintenance_logs'>
 export type MaintenanceLogItem = Tables<'maintenance_log_items'>
@@ -36,6 +38,10 @@ export type VehicleWithLastLog = Vehicle & {
 
 export type MaintenanceLogWithItems = MaintenanceLog & {
   maintenance_log_items: MaintenanceLogItem[]
+}
+
+export type TripWithVehicle = Trip & {
+  vehicle: Pick<Vehicle, 'id' | 'name' | 'license_plate' | 'vehicle_type'> | null
 }
 
 export type VehicleDetail = {

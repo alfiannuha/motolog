@@ -1,3 +1,5 @@
+import type { TripPoint } from '@/lib/trip'
+
 export type Json =
   | string
   | number
@@ -27,6 +29,7 @@ export interface Database {
           odometer_correction_reason: string | null
           odometer_correction_at: string | null
           estimated_daily_km: number | null
+          estimated_odometer: number | null
           created_at: string
           updated_at: string
         }
@@ -43,6 +46,7 @@ export interface Database {
           odometer_correction_reason?: string | null
           odometer_correction_at?: string | null
           estimated_daily_km?: number | null
+          estimated_odometer?: number | null
           created_at?: string
           updated_at?: string
         }
@@ -59,10 +63,58 @@ export interface Database {
           odometer_correction_reason?: string | null
           odometer_correction_at?: string | null
           estimated_daily_km?: number | null
+          estimated_odometer?: number | null
           created_at?: string
           updated_at?: string
         }
         Relationships: []
+      }
+      trips: {
+        Row: {
+          id: string
+          vehicle_id: string
+          started_at: string
+          ended_at: string
+          distance_m: number
+          duration_s: number
+          avg_speed_kmh: number
+          max_speed_kmh: number
+          route_points: TripPoint[]
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          vehicle_id: string
+          started_at: string
+          ended_at: string
+          distance_m?: number
+          duration_s?: number
+          avg_speed_kmh?: number
+          max_speed_kmh?: number
+          route_points?: TripPoint[]
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          vehicle_id?: string
+          started_at?: string
+          ended_at?: string
+          distance_m?: number
+          duration_s?: number
+          avg_speed_kmh?: number
+          max_speed_kmh?: number
+          route_points?: TripPoint[]
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'trips_vehicle_id_fkey'
+            columns: ['vehicle_id']
+            isOneToOne: false
+            referencedRelation: 'vehicles'
+            referencedColumns: ['id']
+          },
+        ]
       }
       maintenance_rules: {
         Row: {

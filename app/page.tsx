@@ -1,4 +1,4 @@
-import { ArrowRight, CheckCircle2 } from 'lucide-react'
+import { ArrowRight, CheckCircle2, MapPin } from 'lucide-react'
 import Link from 'next/link'
 import { connection } from 'next/server'
 
@@ -52,6 +52,12 @@ export default async function DashboardPage({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <Button asChild variant="outline">
+            <Link href="/trips">
+              <MapPin className="size-4" aria-hidden="true" />
+              Perjalanan
+            </Link>
+          </Button>
           <NotificationToggle />
           {vehicles.length > 0 ? <NewVehicleDialog /> : null}
           <form action={logout}>

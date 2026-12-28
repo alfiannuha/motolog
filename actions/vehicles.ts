@@ -136,6 +136,7 @@ export async function createVehicle(
 function revalidateVehicle(vehicleId: string) {
   for (const path of [
     '/',
+    '/trips',
     `/vehicles/${vehicleId}`,
     `/vehicles/${vehicleId}/history`,
     `/vehicles/${vehicleId}/prep`,
@@ -222,7 +223,11 @@ export async function updateOdometer(
 
   const { data, error } = await supabase
     .from('vehicles')
-    .update({ current_odometer: newOdometer, updated_at: new Date().toISOString() })
+    .update({
+      current_odometer: newOdometer,
+      estimated_odometer: null,
+      updated_at: new Date().toISOString(),
+    })
     .eq('id', vehicleId)
     .select()
     .single()
@@ -248,6 +253,7 @@ export async function correctVehicleOdometer(
     .from('vehicles')
     .update({
       current_odometer: check.correctedOdometer,
+      estimated_odometer: null,
       odometer_correction_reason: check.reason,
       odometer_correction_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
@@ -363,6 +369,7 @@ export async function deleteVehicle(
   // Explicitly clear every child table before the parent vehicle row, so the
   // delete is safe regardless of whether each FK declares ON DELETE CASCADE.
   const childDeletes = [
+    await supabase.from('trips').delete().eq('vehicle_id', vehicleId),
     await supabase.from('maintenance_logs').delete().eq('vehicle_id', vehicleId),
     await supabase.from('maintenance_rules').delete().eq('vehicle_id', vehicleId),
     await supabase.from('fuel_logs').delete().eq('vehicle_id', vehicleId),
