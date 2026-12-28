@@ -98,7 +98,7 @@ export function ConfirmDeleteButton({
           title={label}
           className={
             className ??
-            'inline-flex min-h-12 min-w-12 items-center justify-center rounded-lg border border-border p-1.5 text-muted-foreground hover:bg-muted disabled:opacity-50  hover:bg-muted'
+            'inline-flex min-h-9 min-w-12 items-center justify-center rounded-lg border border-border p-1.5 text-muted-foreground hover:bg-muted disabled:opacity-50  hover:bg-muted'
           }
         >
           <Trash2 className="size-3.5" />
@@ -119,7 +119,7 @@ export function ConfirmDeleteButton({
             type="button"
             onClick={confirm}
             disabled={pending}
-            className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-xl bg-overdue px-4 py-2.5 text-base font-medium text-background hover:opacity-90 disabled:opacity-50"
+            className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl bg-overdue px-3 py-1.5 text-sm font-medium text-background hover:opacity-90 disabled:opacity-50"
           >
             {pending ? (
               <Loader2 className="size-4 animate-spin" />

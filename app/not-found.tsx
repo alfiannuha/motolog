@@ -12,7 +12,7 @@ export default function NotFound() {
       </p>
       <Link
         href="/"
-        className="mt-2 flex min-h-12 items-center rounded-xl bg-primary px-4 py-2.5 text-base font-medium text-primary-foreground"
+        className="mt-2 flex min-h-9 items-center rounded-xl bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground"
       >
         Kembali ke Garasi
       </Link>

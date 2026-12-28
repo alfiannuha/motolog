@@ -133,7 +133,7 @@ export function ExpenseAnalytics({
         <a
           href={`/api/vehicles/${vehicleId}/analytics/pdf`}
           download
-          className="mt-3 inline-flex items-center gap-2 rounded-xl bg-primary min-h-12 px-4 py-2.5 text-base font-medium text-primary-foreground hover:opacity-90 "
+          className="mt-3 inline-flex items-center gap-2 rounded-xl bg-primary min-h-9 px-3 py-1.5 text-sm font-medium text-primary-foreground hover:opacity-90 "
         >
           <FileText className="size-4" />
           Download Financial PDF Report

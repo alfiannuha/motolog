@@ -17,7 +17,7 @@ export default async function TripsPage() {
   const backLink = (
     <Link
       href="/"
-      className="mb-4 inline-flex min-h-12 items-center gap-1 text-base text-muted-foreground hover:text-foreground dark:hover:text-white"
+      className="mb-4 inline-flex min-h-9 items-center gap-1 text-sm text-muted-foreground hover:text-foreground dark:hover:text-white"
     >
       <ArrowLeft className="size-4" aria-hidden="true" />
       Kembali

@@ -345,7 +345,7 @@ export function LogServiceSheet({
             type="button"
             onClick={() => scanInputRef.current?.click()}
             disabled={scanning}
-            className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-muted px-4 py-3 text-base font-medium transition-colors duration-150 hover:bg-secondary disabled:opacity-60"
+            className="flex min-h-9 items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-muted px-2.5 py-1.5 text-sm font-medium transition-colors duration-150 hover:bg-secondary disabled:opacity-60"
           >
             {scanning ? (
               <Loader2 className="size-4 animate-spin" />
@@ -380,7 +380,7 @@ export function LogServiceSheet({
                     type="button"
                     aria-pressed={checked}
                     onClick={() => togglePart(part)}
-                    className={`flex min-h-12 items-center gap-2 rounded-xl border px-3 py-2 text-left text-base transition-colors duration-150 ${
+                    className={`flex min-h-9 items-center gap-2 rounded-xl border px-2.5 py-1.5 text-left text-sm transition-colors duration-150 ${
                       checked
                         ? 'border-primary bg-primary/15 font-medium text-foreground'
                         : 'border-border bg-card hover:bg-muted'
@@ -431,7 +431,7 @@ export function LogServiceSheet({
                     setItems((current) => current.filter((row) => row.key !== item.key))
                   }
                   aria-label={`Hapus ${item.itemName}`}
-                  className="grid min-h-12 min-w-12 place-items-center rounded-xl border border-border text-muted-foreground hover:bg-muted"
+                  className="grid min-h-9 min-w-12 place-items-center rounded-xl border border-border text-muted-foreground hover:bg-muted"
                 >
                   <Trash2 className="size-4" />
                 </button>
@@ -446,7 +446,7 @@ export function LogServiceSheet({
             <button
               type="button"
               onClick={() => setItems((current) => [...current, newExtra()])}
-              className="flex min-h-10 items-center gap-1 rounded-xl border border-border px-3 py-1.5 text-sm font-medium hover:bg-muted"
+              className="flex min-h-8 items-center gap-1 rounded-xl border border-border px-3 py-1.5 text-sm font-medium hover:bg-muted"
             >
               <Plus className="size-4" />
               Tambah
@@ -493,7 +493,7 @@ export function LogServiceSheet({
                     setItems((current) => current.filter((row) => row.key !== item.key))
                   }
                   aria-label="Hapus item"
-                  className="grid min-h-12 min-w-12 place-items-center rounded-xl border border-border text-muted-foreground hover:bg-muted"
+                  className="grid min-h-9 min-w-12 place-items-center rounded-xl border border-border text-muted-foreground hover:bg-muted"
                 >
                   <Trash2 className="size-4" />
                 </button>

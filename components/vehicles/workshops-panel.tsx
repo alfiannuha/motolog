@@ -149,14 +149,14 @@ function WorkshopForm({
         <button
           type="button"
           onClick={onDone}
-          className="rounded-lg px-4 py-2 text-base hover:bg-muted"
+          className="rounded-lg px-3 py-1.5 text-sm hover:bg-muted"
         >
           Batal
         </button>
         <button
           type="submit"
           disabled={pending}
-          className="flex items-center gap-2 rounded-xl bg-primary min-h-12 px-4 py-2.5 text-base font-medium text-primary-foreground disabled:opacity-50 "
+          className="flex items-center gap-2 rounded-xl bg-primary min-h-9 px-3 py-1.5 text-sm font-medium text-primary-foreground disabled:opacity-50 "
         >
           {pending ? <Loader2 className="size-4 animate-spin" /> : null}
           Simpan
@@ -208,7 +208,7 @@ function WorkshopCard({
           <button
             type="button"
             onClick={() => setEditing(true)}
-            className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-lg border border-border px-2 py-1 text-xs hover:bg-muted"
+            className="inline-flex min-h-9 min-w-12 items-center justify-center rounded-lg border border-border px-2 py-1 text-xs hover:bg-muted"
           >
             Edit
           </button>
@@ -229,7 +229,7 @@ function WorkshopCard({
             href={mapsUrl.startsWith('http') ? mapsUrl : undefined}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex min-h-12 items-center gap-1.5 hover:text-foreground dark:hover:text-white"
+            className="flex min-h-9 items-center gap-1.5 hover:text-foreground dark:hover:text-white"
           >
             <MapPin className="size-3.5 shrink-0" />
             <span className="min-w-0 break-all">{mapsUrl}</span>
@@ -238,7 +238,7 @@ function WorkshopCard({
         {workshop.phone_number ? (
           <a
             href={`tel:${workshop.phone_number}`}
-            className="flex min-h-12 items-center gap-1.5 hover:text-foreground dark:hover:text-white"
+            className="flex min-h-9 items-center gap-1.5 hover:text-foreground dark:hover:text-white"
           >
             <Phone className="size-3.5 shrink-0" />
             {workshop.phone_number}
@@ -269,7 +269,7 @@ export function WorkshopsPanel({
           <button
             type="button"
             onClick={() => setAdding(true)}
-            className="flex min-h-12 items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted"
+            className="flex min-h-9 items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted"
           >
             <Plus className="size-3.5" />
             Tambah

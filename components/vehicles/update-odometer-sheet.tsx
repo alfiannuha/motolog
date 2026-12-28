@@ -195,7 +195,7 @@ export function UpdateOdometerSheet({
                 key={digit}
                 type="button"
                 onClick={() => pressKey(digit)}
-                className="min-h-14 rounded-xl bg-muted text-xl font-semibold transition-colors duration-150 active:bg-secondary"
+                className="min-h-11 rounded-xl bg-muted text-xl font-semibold transition-colors duration-150 active:bg-secondary"
               >
                 {digit}
               </button>
@@ -204,14 +204,14 @@ export function UpdateOdometerSheet({
               type="button"
               onClick={() => pressKey('clear')}
               aria-label="Hapus semua angka"
-              className="min-h-14 rounded-xl bg-muted text-base font-medium text-muted-foreground transition-colors duration-150 active:bg-secondary"
+              className="min-h-11 rounded-xl bg-muted text-sm font-medium text-muted-foreground transition-colors duration-150 active:bg-secondary"
             >
               C
             </button>
             <button
               type="button"
               onClick={() => pressKey('0')}
-              className="min-h-14 rounded-xl bg-muted text-xl font-semibold transition-colors duration-150 active:bg-secondary"
+              className="min-h-11 rounded-xl bg-muted text-xl font-semibold transition-colors duration-150 active:bg-secondary"
             >
               0
             </button>
@@ -219,7 +219,7 @@ export function UpdateOdometerSheet({
               type="button"
               onClick={() => pressKey('back')}
               aria-label="Hapus satu angka"
-              className="grid min-h-14 place-items-center rounded-xl bg-muted text-muted-foreground transition-colors duration-150 active:bg-secondary"
+              className="grid min-h-11 place-items-center rounded-xl bg-muted text-muted-foreground transition-colors duration-150 active:bg-secondary"
             >
               <Delete className="size-5" aria-hidden="true" />
             </button>
@@ -236,7 +236,7 @@ export function UpdateOdometerSheet({
               setError(null)
               setConfirm(null)
             }}
-            className="min-h-12 text-base font-medium text-primary underline-offset-4 hover:underline"
+            className="min-h-9 text-sm font-medium text-primary underline-offset-4 hover:underline"
           >
             Koreksi odometer
           </button>
@@ -300,7 +300,7 @@ export function UpdateOdometerTrigger({
           onClick={() => setOpen(true)}
           aria-label={`Update kilometer ${vehicleName}, sekarang ${formatKm(currentOdometer)}`}
           className={cn(
-            'flex min-h-12 max-w-full flex-wrap items-center gap-2 break-all rounded-xl text-[40px] leading-none font-bold tabular-nums transition-opacity duration-150 hover:opacity-80',
+            'flex min-h-9 max-w-full flex-wrap items-center gap-2 break-all rounded-xl text-[40px] leading-none font-bold tabular-nums transition-opacity duration-150 hover:opacity-80',
             className,
           )}
         >

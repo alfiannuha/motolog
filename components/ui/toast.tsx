@@ -81,7 +81,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                       )
                     })
                   }}
-                  className={`min-h-10 shrink-0 rounded-lg px-3 py-1.5 text-sm font-semibold underline-offset-2 hover:underline ${
+                  className={`min-h-8 shrink-0 rounded-lg px-3 py-1.5 text-sm font-semibold underline-offset-2 hover:underline ${
                     item.kind === 'error' ? 'text-background' : 'text-primary'
                   }`}
                 >

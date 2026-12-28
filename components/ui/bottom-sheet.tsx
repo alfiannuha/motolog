@@ -46,7 +46,7 @@ export function BottomSheet({
             </div>
             <SheetPrimitive.Close
               aria-label="Tutup"
-              className="-mt-1 grid size-12 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground"
+              className="-mt-1 grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground"
             >
               <X className="size-5" />
             </SheetPrimitive.Close>

@@ -129,7 +129,7 @@ export function InstallPrompt() {
         {platform === 'android' ? (
           <button
             onClick={install}
-            className="shrink-0 rounded-xl bg-primary min-h-12 px-3 py-2 text-base font-semibold text-primary-foreground"
+            className="shrink-0 rounded-xl bg-primary min-h-9 px-2.5 py-1.5 text-sm font-semibold text-primary-foreground"
           >
             Pasang
           </button>

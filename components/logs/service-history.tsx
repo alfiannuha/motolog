@@ -38,7 +38,7 @@ const footerClass =
   'flex items-center justify-between gap-2 border-t border-border px-5 py-3 '
 
 const buttonClass =
-  'flex items-center gap-2 rounded-xl bg-primary min-h-12 px-4 py-2.5 text-base font-medium text-primary-foreground disabled:opacity-50 '
+  'flex items-center gap-2 rounded-xl bg-primary min-h-9 px-3 py-1.5 text-sm font-medium text-primary-foreground disabled:opacity-50 '
 
 type DraftItem = {
   key: number
@@ -146,7 +146,7 @@ export function ServiceHistory({
                     setFilter(item.key)
                     setVisibleCount(HISTORY_PAGE_SIZE)
                   }}
-                  className={`min-h-12 rounded-xl border px-4 py-2 text-base font-medium transition-colors duration-150 ${
+                  className={`min-h-9 rounded-xl border px-3 py-1.5 text-sm font-medium transition-colors duration-150 ${
                     active
                       ? 'border-primary bg-primary/15 text-foreground'
                       : 'border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -242,7 +242,7 @@ export function ServiceHistory({
                             <button
                               type="button"
                               onClick={() => openPreview(log.receipt_image_url!)}
-                              className="flex min-h-12 w-fit items-center gap-1.5 rounded-xl border border-border px-3 py-1.5 text-base font-medium hover:bg-muted"
+                              className="flex min-h-9 w-fit items-center gap-1.5 rounded-xl border border-border px-3 py-1.5 text-sm font-medium hover:bg-muted"
                             >
                               <FileText className="size-4" aria-hidden="true" />
                               Lihat nota
@@ -261,7 +261,7 @@ export function ServiceHistory({
             <button
               type="button"
               onClick={() => setVisibleCount((count) => count + HISTORY_PAGE_SIZE)}
-              className="mx-auto min-h-12 rounded-xl border border-border px-4 py-2 text-base font-medium hover:bg-muted"
+              className="mx-auto min-h-9 rounded-xl border border-border px-3 py-1.5 text-sm font-medium hover:bg-muted"
             >
               Muat {Math.min(remaining, HISTORY_PAGE_SIZE)} catatan lagi ({remaining} tersisa)
             </button>
@@ -290,7 +290,7 @@ export function ServiceHistory({
           <button
             type="button"
             onClick={() => previewRef.current?.close()}
-            className="min-h-12 rounded-xl bg-primary px-4 py-2.5 text-base font-medium text-primary-foreground"
+            className="min-h-9 rounded-xl bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground"
           >
             Tutup
           </button>
@@ -410,7 +410,7 @@ function ServiceRowActions({
         onClick={openEdit}
         aria-label="Edit catatan servis"
         title="Edit"
-        className="grid min-h-12 min-w-12 place-items-center rounded-xl border border-border text-muted-foreground hover:bg-muted"
+        className="grid min-h-9 min-w-12 place-items-center rounded-xl border border-border text-muted-foreground hover:bg-muted"
       >
         <Pencil className="size-4" aria-hidden="true" />
       </button>
@@ -476,7 +476,7 @@ function ServiceRowActions({
                 <button
                   type="button"
                   onClick={() => setItems((current) => [...current, newItem()])}
-                  className="flex min-h-10 items-center gap-1 rounded-xl border border-border px-3 py-1.5 text-sm font-medium hover:bg-muted"
+                  className="flex min-h-8 items-center gap-1 rounded-xl border border-border px-3 py-1.5 text-sm font-medium hover:bg-muted"
                 >
                   <Plus className="size-4" />
                   Tambah
@@ -543,7 +543,7 @@ function ServiceRowActions({
                         })
                       }
                       aria-label="Hapus item"
-                      className="grid min-h-12 min-w-12 place-items-center rounded-lg border border-border text-muted-foreground hover:bg-muted"
+                      className="grid min-h-9 min-w-12 place-items-center rounded-lg border border-border text-muted-foreground hover:bg-muted"
                     >
                       <Trash2 className="size-4" />
                     </button>
@@ -618,7 +618,7 @@ function ServiceRowActions({
               <button
                 type="button"
                 onClick={() => dialogRef.current?.close()}
-                className="min-h-12 rounded-lg px-4 py-2 text-base hover:bg-muted"
+                className="min-h-9 rounded-lg px-3 py-1.5 text-sm hover:bg-muted"
               >
                 Batal
               </button>

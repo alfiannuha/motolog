@@ -98,7 +98,7 @@ export function BackupImport() {
         type="button"
         onClick={askRestore}
         disabled={pending}
-        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-border px-4 py-2.5 text-base font-medium hover:bg-muted disabled:opacity-60"
+        className="inline-flex min-h-9 items-center justify-center gap-2 rounded-xl border border-border px-3 py-1.5 text-sm font-medium hover:bg-muted disabled:opacity-60"
       >
         {pending ? (
           <Loader2 className="size-4 animate-spin" aria-hidden="true" />
@@ -135,7 +135,7 @@ export function BackupImport() {
               type="button"
               onClick={() => void restore()}
               disabled={pending}
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-base font-medium text-primary-foreground disabled:opacity-50"
+              className="inline-flex min-h-9 items-center justify-center gap-2 rounded-xl bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground disabled:opacity-50"
             >
               {pending ? <Loader2 className="size-4 animate-spin" /> : null}
               Pulihkan

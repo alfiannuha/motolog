@@ -104,7 +104,7 @@ export function BottomNav({ vehicleId }: { vehicleId?: string }) {
               type="button"
               onClick={() => setOpen(true)}
               aria-label="Aksi cepat"
-              className="-mt-6 grid size-14 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform duration-150 active:scale-95"
+              className="-mt-6 grid size-12 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform duration-150 active:scale-95"
             >
               <Plus className="size-7" aria-hidden="true" />
             </button>
@@ -153,7 +153,7 @@ export function BottomNav({ vehicleId }: { vehicleId?: string }) {
                   <Link
                     href={action.href}
                     onClick={() => setOpen(false)}
-                    className="flex min-h-14 items-center gap-3 rounded-2xl border border-border p-3 transition-colors duration-150 hover:bg-muted"
+                    className="flex min-h-11 items-center gap-3 rounded-2xl border border-border p-3 transition-colors duration-150 hover:bg-muted"
                   >
                     {content}
                   </Link>
@@ -167,7 +167,7 @@ export function BottomNav({ vehicleId }: { vehicleId?: string }) {
                   type="button"
                   disabled={pendingAction != null}
                   onClick={() => void runAction(action.key)}
-                  className="flex min-h-14 w-full items-center gap-3 rounded-2xl border border-border p-3 text-left transition-colors duration-150 hover:bg-muted disabled:opacity-60"
+                  className="flex min-h-11 w-full items-center gap-3 rounded-2xl border border-border p-3 text-left transition-colors duration-150 hover:bg-muted disabled:opacity-60"
                 >
                   {content}
                 </button>
@@ -216,7 +216,7 @@ function NavLink({
     <Link
       href={tab.href}
       aria-current={active ? 'page' : undefined}
-      className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-xs font-medium transition-colors duration-150 ${
+      className={`flex min-h-9 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-xs font-medium transition-colors duration-150 ${
         active ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
       }`}
     >

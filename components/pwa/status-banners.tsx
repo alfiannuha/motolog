@@ -152,7 +152,7 @@ export function StatusBanners() {
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="min-h-10 rounded-lg bg-primary-foreground/20 px-3 py-1 text-sm font-semibold"
+            className="min-h-8 rounded-lg bg-primary-foreground/20 px-3 py-1 text-sm font-semibold"
           >
             Muat ulang
           </button>
@@ -188,7 +188,7 @@ export function StatusBanners() {
           <a
             href="/api/backup"
             download
-            className="min-h-10 rounded-lg bg-primary px-3 py-1.5 text-sm font-semibold text-primary-foreground"
+            className="min-h-8 rounded-lg bg-primary px-3 py-1.5 text-sm font-semibold text-primary-foreground"
           >
             Ekspor cadangan
           </a>

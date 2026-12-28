@@ -31,7 +31,7 @@ const footerClass =
   'flex justify-end gap-2 border-t border-border px-5 py-3 '
 
 const buttonClass =
-  'flex items-center gap-2 rounded-xl bg-primary min-h-12 px-4 py-2.5 text-base font-medium text-primary-foreground disabled:opacity-50 '
+  'flex items-center gap-2 rounded-xl bg-primary min-h-9 px-3 py-1.5 text-sm font-medium text-primary-foreground disabled:opacity-50 '
 
 export const FUEL_TYPES = [
   'Pertalite',
@@ -271,7 +271,7 @@ export function LogFuelButton({
       <button
         type="button"
         onClick={open}
-        className="flex min-h-12 items-center gap-2 rounded-lg border border-border px-4 py-2 text-base font-medium hover:bg-muted"
+        className="flex min-h-9 items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-sm font-medium hover:bg-muted"
       >
         <Fuel className="size-4" />
         Catat Isi BBM
@@ -362,7 +362,7 @@ export function LogFuelButton({
             <button
               type="button"
               onClick={() => dialogRef.current?.close()}
-              className="rounded-lg px-4 py-2 text-base hover:bg-muted"
+              className="rounded-lg px-3 py-1.5 text-sm hover:bg-muted"
             >
               Batal
             </button>
@@ -424,7 +424,7 @@ export function FuelRowActions({
         onClick={openEdit}
         aria-label="Edit catatan BBM"
         title="Edit"
-        className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-lg border border-border p-1.5 text-muted-foreground hover:bg-muted"
+        className="inline-flex min-h-9 min-w-12 items-center justify-center rounded-lg border border-border p-1.5 text-muted-foreground hover:bg-muted"
       >
         <Pencil className="size-3.5" />
       </button>
@@ -521,7 +521,7 @@ export function FuelRowActions({
             <button
               type="button"
               onClick={() => dialogRef.current?.close()}
-              className="rounded-lg px-4 py-2 text-base hover:bg-muted"
+              className="rounded-lg px-3 py-1.5 text-sm hover:bg-muted"
             >
               Batal
             </button>

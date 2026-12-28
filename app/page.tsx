@@ -103,7 +103,7 @@ export default async function DashboardPage({
                     key={vehicle.id}
                     href={`/?vehicle=${vehicle.id}`}
                     aria-current={selected ? 'page' : undefined}
-                    className={`flex min-h-12 shrink-0 items-center gap-2 rounded-xl border px-4 py-2 text-base font-medium transition-colors duration-150 ${
+                    className={`flex min-h-9 shrink-0 items-center gap-2 rounded-xl border px-3 py-1.5 text-sm font-medium transition-colors duration-150 ${
                       selected
                         ? 'border-primary bg-primary/15 text-foreground'
                         : 'border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground'

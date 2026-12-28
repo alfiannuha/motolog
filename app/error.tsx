@@ -21,7 +21,7 @@ export default function ErrorPage({
       <button
         type="button"
         onClick={reset}
-        className="mt-2 flex min-h-12 items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-base font-medium text-primary-foreground"
+        className="mt-2 flex min-h-9 items-center gap-2 rounded-xl bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground"
       >
         <RotateCcw className="size-4" aria-hidden="true" />
         Coba lagi

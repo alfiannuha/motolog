@@ -76,7 +76,7 @@ function RuleRow({ vehicleId, part }: { vehicleId: string; part: PartStatus }) {
         <button
           type="submit"
           disabled={pending}
-          className="rounded-xl bg-primary min-h-12 px-3 py-2.5 text-base font-medium text-primary-foreground disabled:opacity-50 "
+          className="rounded-xl bg-primary min-h-9 px-2.5 py-1.5 text-sm font-medium text-primary-foreground disabled:opacity-50 "
         >
           {pending ? <Loader2 className="size-4 animate-spin" /> : 'Simpan'}
         </button>
@@ -140,7 +140,7 @@ export function ManageRulesDialog({
           setError(null)
           dialogRef.current?.showModal()
         }}
-        className="flex min-h-12 max-w-full items-center gap-2 rounded-lg border border-border px-4 py-2 text-base font-medium hover:bg-muted"
+        className="flex min-h-9 max-w-full items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-sm font-medium hover:bg-muted"
       >
         <Settings2 className="size-4 shrink-0" />
         Kelola Komponen
@@ -203,7 +203,7 @@ export function ManageRulesDialog({
             <button
               type="submit"
               disabled={pending}
-              className="flex items-center justify-center gap-2 rounded-xl bg-primary min-h-12 px-4 py-2.5 text-base font-medium text-primary-foreground disabled:opacity-50 "
+              className="flex items-center justify-center gap-2 rounded-xl bg-primary min-h-9 px-3 py-1.5 text-sm font-medium text-primary-foreground disabled:opacity-50 "
             >
               {pending ? (
                 <Loader2 className="size-4 animate-spin" />
@@ -219,7 +219,7 @@ export function ManageRulesDialog({
           <button
             type="button"
             onClick={() => dialogRef.current?.close()}
-            className="rounded-lg px-4 py-2 text-base hover:bg-muted"
+            className="rounded-lg px-3 py-1.5 text-sm hover:bg-muted"
           >
             Tutup
           </button>

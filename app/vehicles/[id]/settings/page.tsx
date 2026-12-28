@@ -25,7 +25,7 @@ export default async function VehicleSettingsPage({
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-6 pb-28">
       <Link
         href="/"
-        className="mb-4 inline-flex min-h-12 items-center gap-1 text-base text-muted-foreground hover:text-foreground dark:hover:text-white"
+        className="mb-4 inline-flex min-h-9 items-center gap-1 text-sm text-muted-foreground hover:text-foreground dark:hover:text-white"
       >
         <ArrowLeft className="size-4" />
         Kembali
@@ -45,7 +45,7 @@ export default async function VehicleSettingsPage({
           <a
             href="/api/backup"
             download
-            className="mt-4 inline-flex min-h-12 items-center justify-center rounded-xl bg-primary px-4 py-2.5 text-base font-medium text-primary-foreground hover:opacity-90"
+            className="mt-4 inline-flex min-h-9 items-center justify-center rounded-xl bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:opacity-90"
           >
             Ekspor cadangan (JSON)
           </a>

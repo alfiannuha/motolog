@@ -99,9 +99,9 @@ export function PinPad() {
                 onClick={erase}
                 disabled={busy || digits.length === 0}
                 aria-label="Hapus angka terakhir"
-                className="grid min-h-16 place-items-center rounded-2xl border border-border bg-background text-foreground transition-colors duration-150 hover:bg-muted disabled:opacity-40"
+                className="grid min-h-12 place-items-center rounded-2xl border border-border bg-background text-foreground transition-colors duration-150 hover:bg-muted disabled:opacity-40"
               >
-                <Delete className="size-6" aria-hidden="true" />
+                <Delete className="size-5" aria-hidden="true" />
               </button>
             )
           }
@@ -112,7 +112,7 @@ export function PinPad() {
               onClick={() => press(key)}
               disabled={busy}
               aria-label={`Angka ${key}`}
-              className="min-h-16 rounded-2xl border border-border bg-background text-2xl font-semibold text-foreground tabular-nums transition-colors duration-150 hover:bg-muted active:translate-y-px disabled:opacity-50"
+              className="min-h-12 rounded-2xl border border-border bg-background text-xl font-semibold text-foreground tabular-nums transition-colors duration-150 hover:bg-muted active:translate-y-px disabled:opacity-50"
             >
               {key}
             </button>

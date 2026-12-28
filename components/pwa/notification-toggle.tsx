@@ -98,7 +98,7 @@ export function NotificationToggle() {
       aria-pressed={subscribed}
       aria-label={label}
       title={label}
-      className="flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-lg border border-border px-3 py-2 text-base font-medium hover:bg-muted disabled:opacity-50"
+      className="flex min-h-9 min-w-12 items-center justify-center gap-2 rounded-lg border border-border px-2.5 py-1.5 text-sm font-medium hover:bg-muted disabled:opacity-50"
     >
       {busy ? (
         <Loader2 className="size-4 animate-spin" />

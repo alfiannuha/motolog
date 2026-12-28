@@ -19,7 +19,7 @@ export function FormError({
         <button
           type="button"
           onClick={onRetry}
-          className="flex min-h-10 shrink-0 items-center gap-1 rounded-lg border border-overdue/40 px-3 py-1.5 text-sm font-medium hover:bg-overdue/10"
+          className="flex min-h-8 shrink-0 items-center gap-1 rounded-lg border border-overdue/40 px-3 py-1.5 text-sm font-medium hover:bg-overdue/10"
         >
           <RotateCcw className="size-3.5" aria-hidden="true" />
           Coba lagi

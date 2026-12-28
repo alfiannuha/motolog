@@ -149,7 +149,7 @@ export function LegalPanel({
         <button
           type="button"
           onClick={show}
-          className="flex min-h-12 max-w-full items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted"
+          className="flex min-h-9 max-w-full items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted"
         >
           <Pencil className="size-3.5" aria-hidden="true" />
           Atur dokumen
@@ -201,14 +201,14 @@ export function LegalPanel({
                 <button
                   type="button"
                   onClick={() => dialogRef.current?.close()}
-                  className="rounded-lg px-4 py-2 text-base hover:bg-muted"
+                  className="rounded-lg px-3 py-1.5 text-sm hover:bg-muted"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={pending}
-                  className="flex min-h-12 items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-base font-medium text-primary-foreground disabled:opacity-50"
+                  className="flex min-h-9 items-center gap-2 rounded-xl bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground disabled:opacity-50"
                 >
                   {pending ? <Loader2 className="size-4 animate-spin" /> : null}
                   Simpan

@@ -31,7 +31,7 @@ export function VehicleTabs({
             key={tab.key}
             href={`/vehicles/${vehicleId}${tab.href}`}
             aria-current={isActive ? 'page' : undefined}
-            className={`min-h-12 shrink-0 flex-1 rounded-lg px-3 py-2 text-center text-base font-medium transition-colors duration-150 ${
+            className={`min-h-9 shrink-0 flex-1 rounded-lg px-2.5 py-1.5 text-center text-sm font-medium transition-colors duration-150 ${
               isActive
                 ? 'bg-primary text-primary-foreground'
                 : 'text-muted-foreground hover:bg-muted hover:text-foreground'

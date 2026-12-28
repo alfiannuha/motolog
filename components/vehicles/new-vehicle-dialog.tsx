@@ -55,7 +55,7 @@ export function NewVehicleDialog() {
           setError(null)
           dialogRef.current?.showModal()
         }}
-        className="flex items-center gap-1 rounded-xl bg-primary min-h-12 px-4 py-2.5 text-base font-medium text-primary-foreground hover:opacity-90 "
+        className="flex items-center gap-1 rounded-xl bg-primary min-h-9 px-3 py-1.5 text-sm font-medium text-primary-foreground hover:opacity-90 "
       >
         <Plus className="size-4" />
         Tambah Kendaraan
@@ -167,14 +167,14 @@ export function NewVehicleDialog() {
             <button
               type="button"
               onClick={() => dialogRef.current?.close()}
-              className="rounded-lg px-4 py-2 text-base hover:bg-muted"
+              className="rounded-lg px-3 py-1.5 text-sm hover:bg-muted"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={pending}
-              className="flex items-center gap-2 rounded-xl bg-primary min-h-12 px-4 py-2.5 text-base font-medium text-primary-foreground disabled:opacity-50 "
+              className="flex items-center gap-2 rounded-xl bg-primary min-h-9 px-3 py-1.5 text-sm font-medium text-primary-foreground disabled:opacity-50 "
             >
               {pending ? <Loader2 className="size-4 animate-spin" /> : null}
               Simpan

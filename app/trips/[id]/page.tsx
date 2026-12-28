@@ -36,7 +36,7 @@ export default async function TripDetailPage({
         <Link
           href="/trips"
           aria-label="Kembali ke daftar perjalanan"
-          className="absolute top-[calc(env(safe-area-inset-top)+1rem)] left-4 grid size-12 place-items-center rounded-full bg-card/90 text-card-foreground shadow-lg ring-1 ring-border backdrop-blur transition-colors duration-150 hover:bg-muted"
+          className="absolute top-[calc(env(safe-area-inset-top)+1rem)] left-4 grid size-10 place-items-center rounded-full bg-card/90 text-card-foreground shadow-lg ring-1 ring-border backdrop-blur transition-colors duration-150 hover:bg-muted"
         >
           <ArrowLeft className="size-5" aria-hidden="true" />
         </Link>
