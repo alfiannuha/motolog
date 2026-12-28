@@ -27,7 +27,7 @@ class PartCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final color = _color(context, part.status);
+    final color = statusColor(context, part.status);
     String? remainingText;
     if (part.status != 'unconfigured') {
       final pieces = <String>[];
@@ -83,7 +83,7 @@ class PartCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                _StatusPill(status: part.status),
+                StatusBadge(status: part.status),
               ],
             ),
             if (remainingText != null) ...[
@@ -124,52 +124,6 @@ class PartCard extends StatelessWidget {
 
   static String vehiclesIntervalLabel(String interval) =>
       interval.contains('null') ? '' : interval;
-}
-
-class _StatusPill extends StatelessWidget {
-  const _StatusPill({required this.status});
-  final String status;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = _color(context, status);
-    String label;
-    switch (status) {
-      case 'critical':
-        label = 'Overdue';
-      case 'warning':
-        label = 'Segera';
-      case 'healthy':
-        label = 'Aman';
-      default:
-        label = 'Belum diatur';
-    }
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(99),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w600),
-      ),
-    );
-  }
-}
-
-Color _color(BuildContext context, String status) {
-  final dark = Theme.of(context).brightness == Brightness.dark;
-  switch (status) {
-    case 'critical':
-      return dark ? const Color(0xFFFF6961) : const Color(0xFFB91C1C);
-    case 'warning':
-      return dark ? const Color(0xFFFFB340) : const Color(0xFF92610A);
-    case 'healthy':
-      return dark ? const Color(0xFF30D158) : const Color(0xFF047857);
-    default:
-      return Theme.of(context).colorScheme.onSurfaceVariant;
-  }
 }
 
 class ComponentsTab extends StatefulWidget {

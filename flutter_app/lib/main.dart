@@ -4,6 +4,7 @@ import 'api.dart';
 import 'screens/home_screen.dart';
 import 'screens/pin_screen.dart';
 import 'screens/trips_screen.dart';
+import 'ui.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -18,97 +19,10 @@ class MotoLogApp extends StatelessWidget {
     return MaterialApp(
       title: 'MotoLog',
       debugShowCheckedModeBanner: false,
-      theme: _buildTheme(Brightness.light),
-      darkTheme: _buildTheme(Brightness.dark),
+      theme: buildMotoLogTheme(Brightness.light),
+      darkTheme: buildMotoLogTheme(Brightness.dark),
       themeMode: ThemeMode.system,
       home: const _Gate(),
-    );
-  }
-
-  ThemeData _buildTheme(Brightness brightness) {
-    final dark = brightness == Brightness.dark;
-    final filled = dark ? const Color(0xFF0071E3) : const Color(0xFF0066D6);
-    final cardColor = dark ? const Color(0xFF1C1C1E) : Colors.white;
-    final outline = dark ? const Color(0xFF2C2C2E) : const Color(0xFFE5E5EA);
-    final scheme = ColorScheme.fromSeed(
-      seedColor: filled,
-      brightness: brightness,
-    ).copyWith(
-      primary: dark ? const Color(0xFF0A84FF) : const Color(0xFF0066D6),
-      onPrimary: Colors.white,
-      onSurface: dark ? Colors.white : const Color(0xFF111114),
-      onSurfaceVariant:
-          dark ? const Color(0xFF98989F) : const Color(0xFF5C5C62),
-      surface: cardColor,
-      surfaceContainerHighest: dark
-          ? const Color(0xFF2C2C2E)
-          : const Color(0xFFE5E5EA),
-      outlineVariant: outline,
-    );
-    return ThemeData(
-      useMaterial3: true,
-      colorScheme: scheme,
-      scaffoldBackgroundColor:
-          dark ? const Color(0xFF08090B) : const Color(0xFFF2F2F7),
-      cardTheme: CardThemeData(
-        elevation: 0,
-        margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: scheme.outlineVariant),
-        ),
-        color: cardColor,
-      ),
-      appBarTheme: AppBarTheme(
-        backgroundColor: dark ? const Color(0xFF08090B) : const Color(0xFFF2F2F7),
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        centerTitle: false,
-        titleTextStyle: TextStyle(
-          color: scheme.onSurface,
-          fontSize: 20,
-          fontWeight: FontWeight.w800,
-        ),
-      ),
-      navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: cardColor,
-        indicatorColor: scheme.primary.withValues(alpha: 0.14),
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-      ),
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: dark ? const Color(0xFF1C1C1E) : Colors.white,
-        isDense: true,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: scheme.outlineVariant),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: scheme.outlineVariant),
-        ),
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-      ),
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          backgroundColor: filled,
-          foregroundColor: Colors.white,
-          minimumSize: const Size(0, 48),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-          shape: const StadiumBorder(),
-        ),
-      ),
-      outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          minimumSize: const Size(0, 48),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-          shape: const StadiumBorder(),
-        ),
-      ),
-      snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
     );
   }
 }
