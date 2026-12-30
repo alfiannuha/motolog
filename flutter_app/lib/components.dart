@@ -430,6 +430,38 @@ class SosPillButton extends StatelessWidget {
   }
 }
 
+/// Small inline indicator shown on cards whose local change is not synced yet.
+class SyncStatusBadge extends StatelessWidget {
+  const SyncStatusBadge({super.key, required this.conflict});
+
+  final bool conflict;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    final color = conflict ? tokens.statusOverdue : tokens.textMuted;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          conflict ? Icons.sync_problem_rounded : Icons.cloud_upload_outlined,
+          size: 13,
+          color: color,
+        ),
+        const SizedBox(width: 4),
+        Text(
+          conflict ? 'Gagal sinkron' : 'Menunggu sinkron',
+          style: MotoType.captionStyle.copyWith(
+            color: color,
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class SectionHeader extends StatelessWidget {
   const SectionHeader({
     super.key,
@@ -707,5 +739,135 @@ class _EntranceItemState extends State<EntranceItem>
         );
       },
     );
+  }
+}
+
+/// Odometer that rolls to [value] over 600ms. Respects reduced motion.
+class AnimatedOdometer extends ImplicitlyAnimatedWidget {
+  const AnimatedOdometer({
+    super.key,
+    required this.value,
+    required this.style,
+    this.suffix,
+    this.suffixStyle,
+  }) : super(duration: const Duration(milliseconds: 600), curve: Curves.easeOutCubic);
+
+  final double value;
+  final TextStyle style;
+  final String? suffix;
+  final TextStyle? suffixStyle;
+
+  @override
+  ImplicitlyAnimatedWidgetState<AnimatedOdometer> createState() => _AnimatedOdometerState();
+}
+
+class _AnimatedOdometerState extends AnimatedWidgetBaseState<AnimatedOdometer> {
+  Tween<double>? _tween;
+  double _last = 0;
+
+  @override
+  void forEachTween(TweenVisitor<dynamic> visitor) {
+    _tween = visitor(
+      _tween,
+      widget.value,
+      (dynamic value) => Tween<double>(begin: _last),
+    ) as Tween<double>?;
+  }
+
+  @override
+  void didUpdateWidget(covariant AnimatedOdometer oldWidget) {
+    _last = _tween?.evaluate(animation) ?? oldWidget.value;
+    super.didUpdateWidget(oldWidget);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final value = (context.motionDisabled ? widget.value : (_tween?.evaluate(animation) ?? widget.value));
+    final decimals = widget.value == widget.value.roundToDouble() ? 0 : 1;
+    final text = _format(value, decimals);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        Text(text, style: widget.style),
+        if (widget.suffix != null) ...[
+          const SizedBox(width: MotoSpacing.sm),
+          Text(widget.suffix!, style: widget.suffixStyle ?? widget.style),
+        ],
+      ],
+    );
+  }
+
+  static String _format(num value, int decimals) {
+    final fixed = value.toStringAsFixed(decimals);
+    final parts = fixed.split('.');
+    final grouped = parts[0].replaceAllMapped(
+      RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
+      (m) => '${m[1]}.',
+    );
+    if (parts.length == 2 && decimals > 0) return '$grouped,${parts[1]}';
+    return grouped;
+  }
+}
+
+/// Pulses [child] opacity gently twice (overdue hint). Runs once on mount.
+class OverduePulse extends StatefulWidget {
+  const OverduePulse({super.key, required this.active, required this.child});
+
+  final bool active;
+  final Widget child;
+
+  @override
+  State<OverduePulse> createState() => _OverduePulseState();
+}
+
+class _OverduePulseState extends State<OverduePulse>
+    with SingleTickerProviderStateMixin {
+  AnimationController? _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _schedule();
+  }
+
+  @override
+  void didUpdateWidget(covariant OverduePulse oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active && !oldWidget.active) _schedule();
+  }
+
+  void _schedule() {
+    if (!widget.active) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !widget.active || context.motionDisabled) return;
+      _controller?.dispose();
+      final c = AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 1200),
+      );
+      _controller = c;
+      c.forward(from: 0);
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = _controller;
+    if (!widget.active || context.motionDisabled || c == null) return widget.child;
+    final anim = TweenSequence<double>([
+      TweenSequenceItem(tween: Tween(begin: 1.0, end: 0.35), weight: 1),
+      TweenSequenceItem(tween: Tween(begin: 0.35, end: 1.0), weight: 1),
+      TweenSequenceItem(tween: Tween(begin: 1.0, end: 0.35), weight: 1),
+      TweenSequenceItem(tween: Tween(begin: 0.35, end: 1.0), weight: 1),
+    ]).animate(CurvedAnimation(parent: c, curve: Curves.easeInOut));
+    return FadeTransition(opacity: anim, child: widget.child);
   }
 }

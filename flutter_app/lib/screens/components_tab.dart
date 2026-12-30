@@ -1,9 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../api.dart';
+import '../app/app_providers.dart';
 import '../components.dart';
+import '../core/database/app_database.dart';
+import '../core/sync/sync_conflicts_provider.dart';
 import '../logic/health.dart';
 import '../logic/format.dart';
+import '../main.dart';
+import '../models.dart';
 import '../ui.dart';
 
 const symptomCategories = {
@@ -16,10 +23,18 @@ const symptomCategories = {
 };
 
 class PartCard extends StatelessWidget {
-  const PartCard({super.key, required this.part, required this.onLog});
+  const PartCard({
+    super.key,
+    required this.part,
+    required this.onLog,
+    this.syncConflict = false,
+    this.syncPending = false,
+  });
 
   final PartStatus part;
   final VoidCallback onLog;
+  final bool syncConflict;
+  final bool syncPending;
 
   @override
   Widget build(BuildContext context) {
@@ -87,6 +102,10 @@ class PartCard extends StatelessWidget {
                             ),
                           ),
                         ),
+                      if (syncPending || syncConflict) ...[
+                        const SizedBox(height: 4),
+                        SyncStatusBadge(conflict: syncConflict),
+                      ],
                     ],
                   ),
                 ),
@@ -139,7 +158,7 @@ class PartCard extends StatelessWidget {
       interval.contains('null') ? '' : interval;
 }
 
-class ComponentsTab extends StatefulWidget {
+class ComponentsTab extends ConsumerStatefulWidget {
   const ComponentsTab({
     super.key,
     required this.vehicleId,
@@ -158,10 +177,10 @@ class ComponentsTab extends StatefulWidget {
   final Future<void> Function() onRefresh;
 
   @override
-  State<ComponentsTab> createState() => _ComponentsTabState();
+  ConsumerState<ComponentsTab> createState() => _ComponentsTabState();
 }
 
-class _ComponentsTabState extends State<ComponentsTab> {
+class _ComponentsTabState extends ConsumerState<ComponentsTab> {
   Future<void> _openLog({String? ruleId}) async {
     await showFormDialog(
       context: context,
@@ -194,6 +213,8 @@ class _ComponentsTabState extends State<ComponentsTab> {
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
+    final queue = ref.watch(syncQueueProvider).value ?? const <SyncQueueRow>[];
+    final queueStatus = {for (final row in queue) row.entityId: row.status};
     return RefreshIndicator(
       onRefresh: widget.onRefresh,
       child: ListView(
@@ -246,6 +267,18 @@ class _ComponentsTabState extends State<ComponentsTab> {
             ),
           ),
           const SizedBox(height: MotoSpacing.md),
+          SpecsCard(vehicleId: widget.vehicleId),
+          const SizedBox(height: MotoSpacing.md),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () =>
+                  context.push('/vehicle/${widget.vehicleId}/components'),
+              icon: const Icon(Icons.build_circle_outlined, size: 18),
+              label: const Text('Komponen & sparepart'),
+            ),
+          ),
+          const SizedBox(height: MotoSpacing.sm),
           Row(
             children: [
               Expanded(
@@ -276,20 +309,39 @@ class _ComponentsTabState extends State<ComponentsTab> {
               onAction: _openRules,
             )
           else
-            for (final part in widget.parts) ...[
-              PartCard(
-                part: part,
-                onLog: () => _openLog(ruleId: part.ruleId),
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: widget.parts.length,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                mainAxisSpacing: MotoSpacing.md,
+                crossAxisSpacing: MotoSpacing.md,
+                childAspectRatio: 0.88,
               ),
-              const SizedBox(height: MotoSpacing.md),
-            ],
+              itemBuilder: (context, index) {
+                final part = widget.parts[index];
+                final queued = queueStatus[part.ruleId];
+                final conflict = queued == 'conflict';
+                return EntranceItem(
+                  index: index,
+                  child: _ComponentGridTile(
+                    part: part,
+                    syncConflict: conflict,
+                    syncPending:
+                        conflict || queued != null || part.rule.syncStatus != 'synced',
+                    onLog: () => _openLog(ruleId: part.ruleId),
+                  ),
+                );
+              },
+            ),
         ],
       ),
     );
   }
 }
 
-class LogServiceForm extends StatefulWidget {
+class LogServiceForm extends ConsumerStatefulWidget {
   const LogServiceForm({
     super.key,
     required this.vehicleId,
@@ -297,6 +349,7 @@ class LogServiceForm extends StatefulWidget {
     required this.parts,
     required this.initialRuleId,
     required this.onSaved,
+    this.initial,
   });
 
   final String vehicleId;
@@ -304,19 +357,153 @@ class LogServiceForm extends StatefulWidget {
   final List<PartStatus> parts;
   final String? initialRuleId;
   final VoidCallback onSaved;
+  final MaintenanceLog? initial;
 
   @override
-  State<LogServiceForm> createState() => _LogServiceFormState();
+  ConsumerState<LogServiceForm> createState() => _LogServiceFormState();
 }
 
 class _ExtraItem {
-  _ExtraItem() : name = TextEditingController(), cost = TextEditingController();
+  _ExtraItem({String name = '', String cost = '', this.ruleId})
+    : name = TextEditingController(text: name),
+      cost = TextEditingController(text: cost);
   final TextEditingController name;
   final TextEditingController cost;
   String type = 'service_fee';
+  final String? ruleId;
 }
 
-class _LogServiceFormState extends State<LogServiceForm> {
+class _ComponentGridTile extends StatelessWidget {
+  const _ComponentGridTile({
+    required this.part,
+    required this.syncConflict,
+    required this.syncPending,
+    required this.onLog,
+  });
+
+  final PartStatus part;
+  final bool syncConflict;
+  final bool syncPending;
+  final VoidCallback onLog;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    final configured = part.status != 'unconfigured';
+    final color = statusColor(context, part.status);
+    final progress = (part.percentageRemaining / 100).clamp(0.0, 1.0);
+    return OverduePulse(
+      active: part.status == 'critical',
+      child: MotoCard(
+        onTap: onLog,
+        child: Padding(
+          padding: const EdgeInsets.all(MotoSpacing.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  if (syncPending || syncConflict)
+                    SyncStatusBadge(conflict: syncConflict)
+                  else
+                    Icon(_iconForPart(part.partName), size: 18, color: tokens.textSecondary),
+                  const Spacer(),
+                  Icon(Icons.info_outline_rounded, size: 18, color: tokens.textMuted),
+                ],
+              ),
+              const SizedBox(height: MotoSpacing.sm),
+              Text(
+                part.partName,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: MotoType.cardTitle.copyWith(color: tokens.textPrimary),
+              ),
+              const Spacer(),
+              Center(
+                child: Icon(_iconForPart(part.partName), size: 44, color: configured ? tokens.textSecondary : tokens.textMuted),
+              ),
+              const Spacer(),
+              if (configured) ...[
+                _AnimatedBar(value: progress, color: color),
+                const SizedBox(height: MotoSpacing.sm),
+                Text(
+                  _remaining(part),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: MotoType.captionStyle.copyWith(color: color, fontWeight: FontWeight.w700),
+                ),
+              ] else
+                Text('Ketuk untuk atur', style: MotoType.captionStyle.copyWith(color: tokens.textMuted)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  static String _remaining(PartStatus part) {
+    if (part.remainingKm != null) {
+      final km = part.remainingKm!;
+      if (km <= 0) return 'Overdue · lewat ${Format.km(km.abs())}';
+      return 'Sisa ${Format.km(km)}';
+    }
+    if (part.remainingDays != null) {
+      final d = part.remainingDays!;
+      if (d <= 0) return 'Overdue · lewat ${d.abs()} hari';
+      return 'Sisa $d hari';
+    }
+    return statusLabel(part.status);
+  }
+
+  static IconData _iconForPart(String name) {
+    final n = name.toLowerCase();
+    if (n.contains('oli mesin')) return Icons.oil_barrel_outlined;
+    if (n.contains('oli') || n.contains('gardam')) return Icons.opacity_rounded;
+    if (n.contains('rem')) return Icons.disc_full_outlined;
+    if (n.contains('ban')) return Icons.tire_repair_outlined;
+    if (n.contains('filter')) return Icons.air_rounded;
+    if (n.contains('busi')) return Icons.bolt_rounded;
+    if (n.contains('aki') || n.contains('bater')) return Icons.battery_charging_full_rounded;
+    if (n.contains('rantai') || n.contains('gear')) return Icons.link_rounded;
+    if (n.contains('v-belt') || n.contains('belt') || n.contains('vanbelt')) return Icons.sync_alt_rounded;
+    if (n.contains('coolant') || n.contains('radiator')) return Icons.ac_unit_rounded;
+    if (n.contains('kampas')) return Icons.radio_button_checked_rounded;
+    return Icons.build_circle_outlined;
+  }
+}
+
+class _AnimatedBar extends StatelessWidget {
+  const _AnimatedBar({required this.value, required this.color});
+  final double value;
+  final Color color;
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    final duration = context.motionDuration(const Duration(milliseconds: 500));
+    return SizedBox(
+      height: 6,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(MotoDims.pillRadius),
+        child: Stack(
+          children: [
+            Container(color: tokens.surfaceAlt),
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: value),
+              duration: duration,
+              curve: Curves.easeOutCubic,
+              builder: (context, v, _) => FractionallySizedBox(
+                widthFactor: v,
+                child: Container(color: color),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LogServiceFormState extends ConsumerState<LogServiceForm> {
   late final TextEditingController _odometer;
   final _workshop = TextEditingController();
   final _notes = TextEditingController();
@@ -330,13 +517,39 @@ class _LogServiceFormState extends State<LogServiceForm> {
   @override
   void initState() {
     super.initState();
-    _odometer = TextEditingController(text: widget.odometer.toString());
+    final initial = widget.initial;
+    _odometer = TextEditingController(
+      text: (initial?.odometer ?? widget.odometer).toString(),
+    );
     if (widget.initialRuleId != null) {
       _selectedRules.add(widget.initialRuleId!);
       _partCosts[widget.initialRuleId!] = TextEditingController();
     }
     for (final part in widget.parts) {
       _partCosts.putIfAbsent(part.ruleId, TextEditingController.new);
+    }
+    if (initial != null) {
+      final partIds = {for (final part in widget.parts) part.ruleId};
+      _workshop.text = initial.workshopName ?? '';
+      _notes.text = initial.notes ?? '';
+      _date = initial.serviceDate;
+      for (final item in initial.items) {
+        final cost = item.cost % 1 == 0
+            ? item.cost.toInt().toString()
+            : item.cost.toString();
+        final ruleId = item.ruleId;
+        if (ruleId != null && partIds.contains(ruleId)) {
+          _selectedRules.add(ruleId);
+          _partCosts[ruleId]!.text = cost;
+        } else {
+          final extra = _ExtraItem(
+            name: item.itemName,
+            cost: cost,
+            ruleId: ruleId,
+          )..type = item.itemType;
+          _extras.add(extra);
+        }
+      }
     }
   }
 
@@ -392,7 +605,7 @@ class _LogServiceFormState extends State<LogServiceForm> {
         'itemName': item.name.text.trim(),
         'itemType': item.type,
         'cost': _parseCost(item.cost).toString(),
-        'ruleId': '',
+        'ruleId': item.ruleId ?? '',
       });
     }
     if (items.isEmpty) {
@@ -404,16 +617,29 @@ class _LogServiceFormState extends State<LogServiceForm> {
       _error = null;
     });
     try {
-      await api.call('maintenance.create', {
-        'vehicleId': widget.vehicleId,
-        'serviceDate': _date,
-        'odometer': _odometer.text.trim(),
-        'workshopName': _workshop.text.trim(),
-        'totalCost': _total.toString(),
-        'notes': _notes.text.trim(),
-        'items': items,
-        'confirmSpike': confirmSpike,
-      });
+      final repository = ref.read(maintenanceRepositoryProvider);
+      final initial = widget.initial;
+      if (initial == null) {
+        await repository.create(
+          vehicleId: widget.vehicleId,
+          serviceDate: _date,
+          odometer: _odometer.text,
+          workshopName: _workshop.text,
+          notes: _notes.text,
+          items: items,
+          confirmSpike: confirmSpike,
+        );
+      } else {
+        await repository.update(
+          log: initial,
+          serviceDate: _date,
+          odometer: _odometer.text,
+          workshopName: _workshop.text,
+          notes: _notes.text,
+          items: items,
+          confirmSpike: confirmSpike,
+        );
+      }
       if (!mounted) return;
       widget.onSaved();
     } on ApiException catch (error) {
@@ -605,7 +831,7 @@ class _LogServiceFormState extends State<LogServiceForm> {
   }
 }
 
-class ManageRulesSheet extends StatefulWidget {
+class ManageRulesSheet extends ConsumerStatefulWidget {
   const ManageRulesSheet({
     super.key,
     required this.vehicleId,
@@ -618,28 +844,25 @@ class ManageRulesSheet extends StatefulWidget {
   final Future<void> Function() onChanged;
 
   @override
-  State<ManageRulesSheet> createState() => _ManageRulesSheetState();
+  ConsumerState<ManageRulesSheet> createState() => _ManageRulesSheetState();
 }
 
-class _ManageRulesSheetState extends State<ManageRulesSheet> {
+class _ManageRulesSheetState extends ConsumerState<ManageRulesSheet> {
   late List<PartStatus> _parts = widget.parts;
 
   Future<void> _reload() async {
+    final vehicles = ref.read(vehicleRepositoryProvider);
+    var parts = await vehicles.cachedParts(widget.vehicleId);
     try {
-      final data = await api.call('vehicles.detail', {
-        'vehicleId': widget.vehicleId,
-      });
-      final parts =
-          ((data as Map<String, dynamic>)['parts'] as List? ?? const [])
-              .whereType<Map<String, dynamic>>()
-              .map(PartStatus.fromJson)
-              .toList();
-      if (!mounted) return;
-      setState(() => _parts = sortByUrgency(parts));
-      await widget.onChanged();
+      parts = await vehicles.refreshDetail(widget.vehicleId);
     } on ApiException catch (error) {
-      if (mounted) showSnack(context, error.message);
+      final cached = await vehicles.cachedParts(widget.vehicleId);
+      parts = cached;
+      if (mounted && cached.isEmpty) showSnack(context, error.message);
     }
+    if (!mounted) return;
+    setState(() => _parts = sortByUrgency(parts));
+    await widget.onChanged();
   }
 
   Future<void> _edit({PartStatus? part}) async {
@@ -703,20 +926,24 @@ class _ManageRulesSheetState extends State<ManageRulesSheet> {
                 setDialogState(() => error = null);
                 try {
                   if (part == null) {
-                    await api.call('rules.create', {
-                      'vehicleId': widget.vehicleId,
-                      'partName': name.text.trim(),
-                      'intervalKm': km.text.trim(),
-                      'intervalMonths': months.text.trim(),
-                    });
+                    await ref
+                        .read(maintenanceRepositoryProvider)
+                        .createRule(
+                          vehicleId: widget.vehicleId,
+                          partName: name.text,
+                          intervalKm: km.text,
+                          intervalMonths: months.text,
+                        );
                   } else {
-                    await api.call('rules.update', {
-                      'ruleId': part.ruleId,
-                      'vehicleId': widget.vehicleId,
-                      'partName': name.text.trim(),
-                      'intervalKm': km.text.trim(),
-                      'intervalMonths': months.text.trim(),
-                    });
+                    await ref
+                        .read(maintenanceRepositoryProvider)
+                        .updateRule(
+                          ruleId: part.ruleId,
+                          vehicleId: widget.vehicleId,
+                          partName: name.text,
+                          intervalKm: km.text,
+                          intervalMonths: months.text,
+                        );
                   }
                   if (dialogContext.mounted) Navigator.pop(dialogContext);
                   await _reload();
@@ -738,6 +965,8 @@ class _ManageRulesSheetState extends State<ManageRulesSheet> {
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
+    final queue = ref.watch(syncQueueProvider).value ?? const <SyncQueueRow>[];
+    final queueStatus = {for (final row in queue) row.entityId: row.status};
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -757,9 +986,28 @@ class _ManageRulesSheetState extends State<ManageRulesSheet> {
             child: MotoCard(
               child: ListTile(
                 title: Text(part.partName),
-                subtitle: Text(
-                  '${part.rule.intervalKm == null ? '-' : Format.km(part.rule.intervalKm!)}'
-                  ' / ${part.rule.intervalMonths ?? '-'} bulan',
+                subtitle: Builder(
+                  builder: (context) {
+                    final queued = queueStatus[part.ruleId];
+                    final conflict = queued == 'conflict';
+                    final pending =
+                        conflict ||
+                        queued != null ||
+                        part.rule.syncStatus != 'synced';
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${part.rule.intervalKm == null ? '-' : Format.km(part.rule.intervalKm!)}'
+                          ' / ${part.rule.intervalMonths ?? '-'} bulan',
+                        ),
+                        if (pending) ...[
+                          const SizedBox(height: 2),
+                          SyncStatusBadge(conflict: conflict),
+                        ],
+                      ],
+                    );
+                  },
                 ),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -780,10 +1028,12 @@ class _ManageRulesSheetState extends State<ManageRulesSheet> {
                         );
                         if (!ok || !mounted) return;
                         try {
-                          await api.call('rules.delete', {
-                            'ruleId': part.ruleId,
-                            'vehicleId': widget.vehicleId,
-                          });
+                          await ref
+                              .read(maintenanceRepositoryProvider)
+                              .deleteRule(
+                                ruleId: part.ruleId,
+                                vehicleId: widget.vehicleId,
+                              );
                           await _reload();
                         } on ApiException catch (error) {
                           if (context.mounted) {
@@ -805,6 +1055,259 @@ class _ManageRulesSheetState extends State<ManageRulesSheet> {
           label: const Text('Tambah komponen'),
         ),
       ],
+    );
+  }
+}
+
+class SpecsCard extends ConsumerStatefulWidget {
+  const SpecsCard({super.key, required this.vehicleId});
+
+  final String vehicleId;
+
+  @override
+  ConsumerState<SpecsCard> createState() => _SpecsCardState();
+}
+
+class _SpecsCardState extends ConsumerState<SpecsCard> {
+  VehicleSpec? _spec;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final repo = ref.read(vehicleRepositoryProvider);
+    try {
+      final cached = await repo.cachedSpec(widget.vehicleId);
+      if (mounted) {
+        setState(() {
+          _spec = cached;
+          _loading = false;
+        });
+      }
+      final fresh = await repo.refreshSpec(widget.vehicleId);
+      if (mounted) {
+        setState(() {
+          _spec = fresh;
+          _loading = false;
+        });
+      }
+    } on ApiException catch (error) {
+      if (error.unauthorized && mounted) {
+        pushLocked(context);
+      } else if (mounted) {
+        setState(() => _loading = false);
+      }
+    }
+  }
+
+  Future<void> _edit() async {
+    final spec = _spec ?? const VehicleSpec();
+    final controllers = <String, TextEditingController>{
+      'engineOilSpec': TextEditingController(text: spec.engineOilSpec ?? ''),
+      'transmissionOilSpec': TextEditingController(
+        text: spec.transmissionOilSpec ?? '',
+      ),
+      'sparkPlugCode': TextEditingController(text: spec.sparkPlugCode ?? ''),
+      'frontTireSize': TextEditingController(text: spec.frontTireSize ?? ''),
+      'rearTireSize': TextEditingController(text: spec.rearTireSize ?? ''),
+      'batteryType': TextEditingController(text: spec.batteryType ?? ''),
+      'coolantCapacity': TextEditingController(
+        text: spec.coolantCapacity ?? '',
+      ),
+      'notes': TextEditingController(text: spec.notes ?? ''),
+    };
+    String? error;
+    var busy = false;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: const Text('Spesifikasi kendaraan'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final entry in const [
+                  ('engineOilSpec', 'Oli mesin'),
+                  ('transmissionOilSpec', 'Oli transmisi (ml)'),
+                  ('sparkPlugCode', 'Kode busi'),
+                  ('frontTireSize', 'Ban depan'),
+                  ('rearTireSize', 'Ban belakang'),
+                  ('batteryType', 'Tipe aki'),
+                  ('coolantCapacity', 'Coolant'),
+                  ('notes', 'Catatan'),
+                ]) ...[
+                  const SizedBox(height: 4),
+                  TextField(
+                    controller: controllers[entry.$1],
+                    maxLines: entry.$1 == 'notes' ? 3 : 1,
+                    decoration: InputDecoration(labelText: entry.$2),
+                  ),
+                ],
+                if (error != null) ...[
+                  const SizedBox(height: 8),
+                  ErrorBox(message: error!),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: busy ? null : () => Navigator.pop(dialogContext),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: busy
+                  ? null
+                  : () async {
+                      setDialogState(() {
+                        busy = true;
+                        error = null;
+                      });
+                      try {
+                        final saved = await ref
+                            .read(vehicleRepositoryProvider)
+                            .updateSpec(
+                              vehicleId: widget.vehicleId,
+                              spec: VehicleSpec(
+                                engineOilSpec:
+                                    controllers['engineOilSpec']!.text,
+                                transmissionOilSpec:
+                                    controllers['transmissionOilSpec']!.text,
+                                sparkPlugCode:
+                                    controllers['sparkPlugCode']!.text,
+                                frontTireSize:
+                                    controllers['frontTireSize']!.text,
+                                rearTireSize: controllers['rearTireSize']!.text,
+                                batteryType: controllers['batteryType']!.text,
+                                coolantCapacity:
+                                    controllers['coolantCapacity']!.text,
+                                notes: controllers['notes']!.text,
+                              ),
+                            );
+                        if (mounted) setState(() => _spec = saved);
+                        if (dialogContext.mounted) {
+                          Navigator.pop(dialogContext);
+                        }
+                        if (mounted) showSnack(context, 'Spesifikasi disimpan');
+                      } on ApiException catch (errorCaught) {
+                        setDialogState(() {
+                          error = errorCaught.message;
+                          busy = false;
+                        });
+                      }
+                    },
+              child: const Text('Simpan'),
+            ),
+          ],
+        ),
+      ),
+    );
+    for (final controller in controllers.values) {
+      controller.dispose();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    final queue = ref.watch(syncQueueProvider).value ?? const <SyncQueueRow>[];
+    String? queueStatus;
+    for (final row in queue) {
+      if (row.entityId == widget.vehicleId) queueStatus = row.status;
+    }
+    final spec = _spec;
+    final rows = spec == null
+        ? const <(String, String)>[]
+        : [
+            if (spec.engineOilSpec != null) ('Oli mesin', spec.engineOilSpec!),
+            if (spec.transmissionOilSpec != null)
+              ('Oli transmisi', spec.transmissionOilSpec!),
+            if (spec.sparkPlugCode != null) ('Busi', spec.sparkPlugCode!),
+            if (spec.frontTireSize != null) ('Ban depan', spec.frontTireSize!),
+            if (spec.rearTireSize != null) ('Ban belakang', spec.rearTireSize!),
+            if (spec.batteryType != null) ('Aki', spec.batteryType!),
+            if (spec.coolantCapacity != null)
+              ('Coolant', spec.coolantCapacity!),
+            if (spec.notes != null) ('Catatan', spec.notes!),
+          ];
+    return MotoCard(
+      child: Padding(
+        padding: const EdgeInsets.all(MotoSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Spesifikasi',
+                        style: MotoType.cardTitle.copyWith(
+                          color: tokens.textPrimary,
+                          fontSize: MotoType.title,
+                        ),
+                      ),
+                      if (queueStatus != null) ...[
+                        const SizedBox(height: 2),
+                        SyncStatusBadge(conflict: queueStatus == 'conflict'),
+                      ],
+                    ],
+                  ),
+                ),
+                TextButton(
+                  onPressed: _loading ? null : _edit,
+                  child: const Text('Atur'),
+                ),
+              ],
+            ),
+            if (_loading)
+              const SkeletonBox(height: 18, radius: 8)
+            else if (rows.isEmpty)
+              Text(
+                'Belum ada spesifikasi. Atur oli, busi, ban, dan aki kendaraan.',
+                style: MotoType.captionStyle.copyWith(
+                  color: tokens.textSecondary,
+                ),
+              )
+            else
+              for (final row in rows)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        width: 96,
+                        child: Text(
+                          row.$1,
+                          style: MotoType.captionStyle.copyWith(
+                            color: tokens.textSecondary,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Text(
+                          row.$2,
+                          style: MotoType.bodyStyle.copyWith(
+                            color: tokens.textPrimary,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+          ],
+        ),
+      ),
     );
   }
 }
