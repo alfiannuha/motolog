@@ -8,18 +8,27 @@ class ApiException implements Exception {
     this.message, {
     this.unauthorized = false,
     this.requiresConfirmation = false,
+    this.transient = false,
   });
 
   final String message;
   final bool unauthorized;
   final bool requiresConfirmation;
+  final bool transient;
 
   @override
   String toString() => message;
 }
 
 class Api {
-  Api();
+  Api({http.Client? client, Future<String?> Function()? readToken})
+    : _client = client ?? http.Client(),
+      _readToken = readToken ?? _defaultReadToken;
+
+  final http.Client _client;
+  final Future<String?> Function() _readToken;
+
+  static Future<String?> _defaultReadToken() => _storage.read(key: _tokenKey);
 
   static const baseUrl = String.fromEnvironment(
     'MOTOLOG_API',
@@ -37,10 +46,10 @@ class Api {
     String method, [
     Map<String, dynamic> params = const {},
   ]) async {
-    final token = await readToken();
+    final token = await _readToken();
     late http.Response response;
     try {
-      response = await http
+      response = await _client
           .post(
             Uri.parse('${baseUrl.replaceAll(RegExp(r'/$'), '')}/api/mobile'),
             headers: {
@@ -51,14 +60,20 @@ class Api {
           )
           .timeout(const Duration(seconds: 25));
     } catch (_) {
-      throw ApiException('Tidak bisa terhubung ke server. Periksa internet.');
+      throw ApiException(
+        'Tidak bisa terhubung ke server. Periksa internet.',
+        transient: true,
+      );
     }
 
     Map<String, dynamic> body;
     try {
       body = jsonDecode(response.body) as Map<String, dynamic>;
     } catch (_) {
-      throw ApiException('Respons server tidak valid (${response.statusCode}).');
+      throw ApiException(
+        'Respons server tidak valid (${response.statusCode}).',
+        transient: true,
+      );
     }
     if (body['ok'] == true) return body['data'];
     final message = body['error'] as String? ?? 'Terjadi kesalahan.';
@@ -68,6 +83,41 @@ class Api {
       requiresConfirmation: body['requiresConfirmation'] == true,
     );
   }
-}
 
-final api = Api();
+  /// Unauthenticated GET for public share links.
+  Future<dynamic> getPublic(String path) async {
+    late http.Response response;
+    try {
+      response = await _client
+          .get(
+            Uri.parse('${baseUrl.replaceAll(RegExp(r'/$'), '')}$path'),
+            headers: {'accept': 'application/json'},
+          )
+          .timeout(const Duration(seconds: 25));
+    } catch (_) {
+      throw ApiException(
+        'Tidak bisa terhubung ke server. Periksa internet.',
+        transient: true,
+      );
+    }
+    Map<String, dynamic> body;
+    try {
+      body = jsonDecode(response.body) as Map<String, dynamic>;
+    } catch (_) {
+      throw ApiException(
+        'Respons server tidak valid (${response.statusCode}).',
+        transient: true,
+      );
+    }
+    if (body['ok'] == true) return body['data'];
+    final code = body['error'] as String? ?? '';
+    final message = switch (code) {
+      'revoked' => 'Tautan sudah dicabut.',
+      'expired' => 'Tautan sudah kedaluwarsa.',
+      'not_found' ||
+      'private' => 'Tautan tidak ditemukan atau bersifat privat.',
+      _ => 'Tautan tidak bisa dimuat.',
+    };
+    throw ApiException(message);
+  }
+}

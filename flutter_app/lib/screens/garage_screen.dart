@@ -1,13 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api.dart';
+import '../app/app_providers.dart';
 import '../components.dart';
+import '../core/database/app_database.dart';
+import '../core/sync/sync_conflict_button.dart';
+import '../core/sync/sync_conflicts_provider.dart';
+import '../logic/documents.dart';
 import '../logic/format.dart';
 import '../main.dart';
 import '../models.dart';
 import '../ui.dart';
 
-class GarageScreen extends StatelessWidget {
+class GarageScreen extends ConsumerWidget {
   const GarageScreen({
     super.key,
     required this.vehicles,
@@ -23,7 +29,10 @@ class GarageScreen extends StatelessWidget {
   final Future<void> Function() onRefresh;
   final ValueChanged<String> onOpenVehicle;
 
-  Future<void> _openAdd(BuildContext context, Future<void> Function() reload) async {
+  Future<void> _openAdd(
+    BuildContext context,
+    Future<void> Function() reload,
+  ) async {
     await showFormDialog(
       context: context,
       title: 'Tambah kendaraan',
@@ -36,7 +45,7 @@ class GarageScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _logout(BuildContext context) async {
+  Future<void> _logout(BuildContext context, WidgetRef ref) async {
     final ok = await confirmAction(
       context,
       title: 'Keluar',
@@ -44,23 +53,26 @@ class GarageScreen extends StatelessWidget {
       confirmLabel: 'Keluar',
     );
     if (!ok || !context.mounted) return;
-    await api.clearToken();
+    await ref.read(apiProvider).clearToken();
     if (context.mounted) pushLocked(context);
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final tokens = context.tokens;
+    final queue = ref.watch(syncQueueProvider).value ?? const <SyncQueueRow>[];
+    final queueStatus = {for (final row in queue) row.entityId: row.status};
     return Scaffold(
       appBar: AppBar(
         title: const Text('Garasi'),
         actions: [
+          const SyncConflictButton(),
           PopupMenuButton<String>(
             tooltip: 'Menu',
             color: tokens.surfaceAlt,
             icon: const Icon(Icons.more_horiz_rounded),
             onSelected: (value) {
-              if (value == 'logout') _logout(context);
+              if (value == 'logout') _logout(context, ref);
             },
             itemBuilder: (_) => const [
               PopupMenuItem(value: 'logout', child: Text('Keluar')),
@@ -75,12 +87,16 @@ class GarageScreen extends StatelessWidget {
       ),
       body: RefreshIndicator(
         onRefresh: onRefresh,
-        child: _buildBody(context, tokens),
+        child: _buildBody(context, tokens, queueStatus),
       ),
     );
   }
 
-  Widget _buildBody(BuildContext context, MotoLogTokens tokens) {
+  Widget _buildBody(
+    BuildContext context,
+    MotoLogTokens tokens,
+    Map<String, String> queueStatus,
+  ) {
     if (error != null) {
       return ListView(
         padding: const EdgeInsets.all(MotoSpacing.screen),
@@ -120,6 +136,7 @@ class GarageScreen extends StatelessWidget {
         final vehicle = list[index];
         return _GarageCard(
           vehicle: vehicle,
+          queueStatus: queueStatus[vehicle.id],
           active: vehicle.id == activeVehicleId,
           index: index,
           onTap: () => onOpenVehicle(vehicle.id),
@@ -132,12 +149,14 @@ class GarageScreen extends StatelessWidget {
 class _GarageCard extends StatelessWidget {
   const _GarageCard({
     required this.vehicle,
+    required this.queueStatus,
     required this.active,
     required this.index,
     required this.onTap,
   });
 
   final Vehicle vehicle;
+  final String? queueStatus;
   final bool active;
   final int index;
   final VoidCallback onTap;
@@ -146,6 +165,9 @@ class _GarageCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final isCar = vehicle.vehicleType == 'car';
+    final urgentDue = documentReminders(
+      vehicle,
+    ).where((due) => due.urgent).firstOrNull;
     return EntranceItem(
       index: index,
       child: MotoCard(
@@ -170,10 +192,14 @@ class _GarageCard extends StatelessWidget {
                     height: 44,
                     decoration: BoxDecoration(
                       color: tokens.surfaceAlt,
-                      borderRadius: BorderRadius.circular(MotoDims.controlRadius),
+                      borderRadius: BorderRadius.circular(
+                        MotoDims.controlRadius,
+                      ),
                     ),
                     child: Icon(
-                      isCar ? Icons.directions_car_rounded : Icons.two_wheeler_rounded,
+                      isCar
+                          ? Icons.directions_car_rounded
+                          : Icons.two_wheeler_rounded,
                       color: active ? tokens.accent : tokens.textSecondary,
                     ),
                   ),
@@ -199,7 +225,9 @@ class _GarageCard extends StatelessWidget {
                               const SizedBox(width: MotoSpacing.sm),
                               Text(
                                 'AKTIF',
-                                style: MotoType.overline.copyWith(color: tokens.accent),
+                                style: MotoType.overline.copyWith(
+                                  color: tokens.accent,
+                                ),
                               ),
                             ],
                           ],
@@ -208,7 +236,8 @@ class _GarageCard extends StatelessWidget {
                         Text(
                           [
                             vehicle.licensePlate,
-                            if (vehicle.manufactureYear != null) '${vehicle.manufactureYear}',
+                            if (vehicle.manufactureYear != null)
+                              '${vehicle.manufactureYear}',
                             vehicle.kindLabel,
                           ].join(' · '),
                           maxLines: 1,
@@ -217,6 +246,36 @@ class _GarageCard extends StatelessWidget {
                             color: tokens.textSecondary,
                           ),
                         ),
+                        if (urgentDue != null) ...[
+                          const SizedBox(height: 4),
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.description_outlined,
+                                size: 13,
+                                color: tokens.statusOverdue,
+                              ),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  '${urgentDue.label}: ${urgentDue.statusLabel}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: MotoType.captionStyle.copyWith(
+                                    color: tokens.statusOverdue,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                        if (queueStatus != null ||
+                            vehicle.syncStatus != 'synced') ...[
+                          const SizedBox(height: 4),
+                          SyncStatusBadge(conflict: queueStatus == 'conflict'),
+                        ],
                       ],
                     ),
                   ),
@@ -278,15 +337,15 @@ class _GarageCard extends StatelessWidget {
   }
 }
 
-class _AddVehicleForm extends StatefulWidget {
+class _AddVehicleForm extends ConsumerStatefulWidget {
   const _AddVehicleForm({required this.onSaved});
   final VoidCallback onSaved;
 
   @override
-  State<_AddVehicleForm> createState() => _AddVehicleFormState();
+  ConsumerState<_AddVehicleForm> createState() => _AddVehicleFormState();
 }
 
-class _AddVehicleFormState extends State<_AddVehicleForm> {
+class _AddVehicleFormState extends ConsumerState<_AddVehicleForm> {
   final _name = TextEditingController();
   final _plate = TextEditingController();
   final _year = TextEditingController();
@@ -312,25 +371,17 @@ class _AddVehicleFormState extends State<_AddVehicleForm> {
       _error = null;
     });
     try {
-      final result = await api.call('vehicles.create', {
-        'name': _name.text.trim(),
-        'license_plate': _plate.text.trim(),
-        'vehicle_type': _type,
-        'transmission_type': _type == 'car' ? '' : _transmission,
-        'manufacture_year': _year.text.trim(),
-        'current_odometer': _odometer.text.trim().isEmpty
-            ? '0'
-            : _odometer.text.trim(),
-      });
+      await ref
+          .read(vehicleRepositoryProvider)
+          .create(
+            name: _name.text,
+            licensePlate: _plate.text,
+            vehicleType: _type,
+            transmissionType: _type == 'car' ? '' : _transmission,
+            manufactureYear: _year.text,
+            currentOdometer: _odometer.text,
+          );
       if (!mounted) return;
-      final map = result as Map<String, dynamic>;
-      if (map['ok'] == false) {
-        setState(() {
-          _busy = false;
-          _error = map['error'] as String? ?? 'Gagal menyimpan.';
-        });
-        return;
-      }
       widget.onSaved();
     } on ApiException catch (error) {
       if (!mounted) return;

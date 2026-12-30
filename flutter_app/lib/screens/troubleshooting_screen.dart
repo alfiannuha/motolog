@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../components.dart';
 import '../logic/nearby.dart';
 import '../logic/troubleshooting.dart';
 import '../ui.dart';
-import 'nearby_screen.dart';
-import 'sos_screen.dart';
 
 const _flowIcons = {
   'wont_start': Icons.key_off_rounded,
@@ -110,12 +109,12 @@ class _TroubleshootingScreenState extends State<TroubleshootingScreen> {
               child: EntranceItem(
                 index: i,
                 child: MotoCard(
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) =>
-                          TroubleshootingWizardScreen(flow: _flows[i]),
-                    ),
-                  ),
+                  onTap: () {
+                    final query = widget.transmission == null
+                        ? ''
+                        : '?transmission=${Uri.encodeQueryComponent(widget.transmission!)}';
+                    context.push('/troubleshooting/${_flows[i].id}$query');
+                  },
                   child: Padding(
                     padding: const EdgeInsets.all(MotoSpacing.lg),
                     child: Row(
@@ -216,15 +215,11 @@ class _TroubleshootingWizardScreenState
   }
 
   void _openNearby(NearbyCategory category) {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => NearbyPlacesScreen(category: category)),
-    );
+    context.push('/nearby/${category.name}');
   }
 
   void _openSos() {
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => const SosScreen()));
+    context.push('/sos');
   }
 
   @override

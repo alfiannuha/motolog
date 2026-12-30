@@ -1,50 +1,57 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api.dart';
+import '../app/app_providers.dart';
 import '../components.dart';
+import '../core/database/app_database.dart';
+import '../core/sync/sync_conflicts_provider.dart';
+import '../features/overview/application/overview_provider.dart';
 import '../logic/format.dart';
+import '../logic/health.dart';
+import '../main.dart';
 import '../models.dart';
+import 'components_tab.dart';
 import '../ui.dart';
 
-class HistoryTab extends StatefulWidget {
+class HistoryTab extends ConsumerStatefulWidget {
   const HistoryTab({
     super.key,
     required this.vehicleId,
+    required this.parts,
     required this.onChanged,
   });
   final String vehicleId;
+  final List<PartStatus> parts;
   final Future<void> Function() onChanged;
 
   @override
-  State<HistoryTab> createState() => _HistoryTabState();
+  ConsumerState<HistoryTab> createState() => _HistoryTabState();
 }
 
-class _HistoryTabState extends State<HistoryTab> {
-  List<MaintenanceLog>? _logs;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
+class _HistoryTabState extends ConsumerState<HistoryTab> {
+  final _hidden = <String>{};
 
   Future<void> _load() async {
-    setState(() => _error = null);
-    try {
-      final data = await api.call('maintenance.history', {
-        'vehicleId': widget.vehicleId,
-      });
-      if (!mounted) return;
-      setState(() {
-        _logs = ((data as List?) ?? const [])
-            .whereType<Map<String, dynamic>>()
-            .map(MaintenanceLog.fromJson)
-            .toList();
-      });
-    } on ApiException catch (error) {
-      if (mounted) setState(() => _error = error.message);
-    }
+    await ref.read(overviewProvider(widget.vehicleId).notifier).load();
+  }
+
+  Future<void> _openEdit(MaintenanceLog log) async {
+    await showFormDialog(
+      context: context,
+      title: 'Ubah Servis',
+      builder: (sheetContext) => LogServiceForm(
+        vehicleId: widget.vehicleId,
+        odometer: log.odometer,
+        parts: widget.parts,
+        initialRuleId: null,
+        initial: log,
+        onSaved: () {
+          Navigator.pop(sheetContext);
+          widget.onChanged();
+        },
+      ),
+    );
   }
 
   Future<bool> _confirmDelete(MaintenanceLog log) async {
@@ -61,20 +68,19 @@ class _HistoryTabState extends State<HistoryTab> {
   Future<void> _delete(MaintenanceLog log) async {
     final ok = await _confirmDelete(log);
     if (!ok || !mounted) return;
+    setState(() => _hidden.add(log.id));
     await _deleteSilently(log);
   }
 
   Future<void> _deleteSilently(MaintenanceLog log) async {
     try {
-      await api.call('maintenance.delete', {
-        'logId': log.id,
-        'vehicleId': widget.vehicleId,
-      });
-      await _load();
+      await ref.read(maintenanceRepositoryProvider).delete(log);
       await widget.onChanged();
+      if (mounted) setState(() => _hidden.remove(log.id));
       if (mounted) showSnack(context, 'Catatan servis dihapus');
     } on ApiException catch (error) {
       if (mounted) {
+        setState(() => _hidden.remove(log.id));
         showSnack(context, error.message);
         await _load();
       }
@@ -84,13 +90,25 @@ class _HistoryTabState extends State<HistoryTab> {
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
-    if (_error != null) {
+    final overviewState = ref.watch(overviewProvider(widget.vehicleId));
+    ref.listen(overviewProvider(widget.vehicleId).select((s) => s.locked), (
+      _,
+      locked,
+    ) {
+      if (locked) pushLocked(context);
+    });
+    final queue = ref.watch(syncQueueProvider).value ?? const <SyncQueueRow>[];
+    final queueStatus = {for (final row in queue) row.entityId: row.status};
+    final logs = overviewState.overview?.history
+        .where((log) => !_hidden.contains(log.id))
+        .toList();
+    final error = logs == null ? overviewState.error : null;
+    if (error != null) {
       return ListView(
         padding: const EdgeInsets.all(MotoSpacing.screen),
-        children: [ErrorBox(message: _error!, onRetry: _load)],
+        children: [ErrorBox(message: error, onRetry: _load)],
       );
     }
-    final logs = _logs;
     if (logs == null) return const ListSkeleton(count: 3);
     if (logs.isEmpty) {
       return RefreshIndicator(
@@ -139,10 +157,15 @@ class _HistoryTabState extends State<HistoryTab> {
             ),
             confirmDismiss: (_) => _confirmDelete(log),
             onDismissed: (_) {
-              setState(() => _logs = [...logs]..removeAt(index));
+              setState(() => _hidden.add(log.id));
               _deleteSilently(log);
             },
-            child: _HistoryCard(log: log, onDelete: () => _delete(log)),
+            child: _HistoryCard(
+              log: log,
+              queueStatus: queueStatus[log.id],
+              onEdit: () => _openEdit(log),
+              onDelete: () => _delete(log),
+            ),
           );
         },
       ),
@@ -151,9 +174,16 @@ class _HistoryTabState extends State<HistoryTab> {
 }
 
 class _HistoryCard extends StatelessWidget {
-  const _HistoryCard({required this.log, required this.onDelete});
+  const _HistoryCard({
+    required this.log,
+    required this.queueStatus,
+    required this.onEdit,
+    required this.onDelete,
+  });
 
   final MaintenanceLog log;
+  final String? queueStatus;
+  final VoidCallback onEdit;
   final VoidCallback onDelete;
 
   @override
@@ -207,6 +237,11 @@ class _HistoryCard extends StatelessWidget {
                           fontSize: 12,
                         ),
                       ),
+                      if (queueStatus != null ||
+                          log.syncStatus != 'synced') ...[
+                        const SizedBox(height: 4),
+                        SyncStatusBadge(conflict: queueStatus == 'conflict'),
+                      ],
                     ],
                   ),
                 ),
@@ -221,17 +256,37 @@ class _HistoryCard extends StatelessWidget {
                         fontSize: MotoType.title,
                       ),
                     ),
-                    IconButton(
-                      tooltip: 'Hapus catatan',
-                      onPressed: onDelete,
-                      icon: const Icon(Icons.delete_outline_rounded, size: 20),
-                      color: tokens.textMuted,
-                      constraints: const BoxConstraints(
-                        minWidth: MotoDims.minTouch,
-                        minHeight: MotoDims.minTouch,
-                      ),
-                      padding: EdgeInsets.zero,
-                      visualDensity: VisualDensity.compact,
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: 'Ubah catatan',
+                          onPressed: onEdit,
+                          icon: const Icon(Icons.edit_outlined, size: 20),
+                          color: tokens.textMuted,
+                          constraints: const BoxConstraints(
+                            minWidth: MotoDims.minTouch,
+                            minHeight: MotoDims.minTouch,
+                          ),
+                          padding: EdgeInsets.zero,
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        IconButton(
+                          tooltip: 'Hapus catatan',
+                          onPressed: onDelete,
+                          icon: const Icon(
+                            Icons.delete_outline_rounded,
+                            size: 20,
+                          ),
+                          color: tokens.textMuted,
+                          constraints: const BoxConstraints(
+                            minWidth: MotoDims.minTouch,
+                            minHeight: MotoDims.minTouch,
+                          ),
+                          padding: EdgeInsets.zero,
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      ],
                     ),
                   ],
                 ),

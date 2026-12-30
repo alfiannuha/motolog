@@ -26,6 +26,12 @@ import {
   getVehicleDetailWithRules,
   updateMaintenanceLog,
 } from '@/actions/maintenance'
+import {
+  createRideShare,
+  listRideShares,
+  revokeRideShare,
+  updateRideShare,
+} from '@/actions/ride-sharing'
 import { createRule, deleteRule, updateRule } from '@/actions/rules'
 import { getVehicleSpec, upsertVehicleSpec } from '@/actions/specs'
 import { getTrip, getTripsState, saveTrip } from '@/actions/trips'
@@ -152,6 +158,14 @@ function dispatch(method: string, params: Params): Promise<unknown> | unknown {
       return getTrip(str(params, 'tripId'))
     case 'trips.save':
       return saveTrip(params as never)
+    case 'shares.list':
+      return listRideShares(str(params, 'tripId'))
+    case 'shares.create':
+      return createRideShare(params)
+    case 'shares.update':
+      return updateRideShare(params)
+    case 'shares.revoke':
+      return revokeRideShare(str(params, 'shareId'))
     case 'specs.get':
       return getVehicleSpec(str(params, 'vehicleId'))
     case 'specs.upsert':

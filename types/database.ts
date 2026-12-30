@@ -116,6 +116,74 @@ export interface Database {
           },
         ]
       }
+      ride_shares: {
+        Row: {
+          id: string
+          trip_id: string
+          token: string
+          title: string
+          is_public: boolean
+          hide_endpoints: boolean
+          expires_at: string | null
+          revoked_at: string | null
+          route_points: TripPoint[]
+          distance_m: number
+          duration_s: number
+          avg_speed_kmh: number
+          max_speed_kmh: number
+          started_at: string
+          ended_at: string
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          trip_id: string
+          token: string
+          title: string
+          is_public?: boolean
+          hide_endpoints?: boolean
+          expires_at?: string | null
+          revoked_at?: string | null
+          route_points?: TripPoint[]
+          distance_m?: number
+          duration_s?: number
+          avg_speed_kmh?: number
+          max_speed_kmh?: number
+          started_at: string
+          ended_at: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          trip_id?: string
+          token?: string
+          title?: string
+          is_public?: boolean
+          hide_endpoints?: boolean
+          expires_at?: string | null
+          revoked_at?: string | null
+          route_points?: TripPoint[]
+          distance_m?: number
+          duration_s?: number
+          avg_speed_kmh?: number
+          max_speed_kmh?: number
+          started_at?: string
+          ended_at?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'ride_shares_trip_id_fkey'
+            columns: ['trip_id']
+            isOneToOne: false
+            referencedRelation: 'trips'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       maintenance_rules: {
         Row: {
           id: string

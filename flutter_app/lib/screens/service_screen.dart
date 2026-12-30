@@ -12,12 +12,14 @@ class ServiceScreen extends StatelessWidget {
     required this.vehicles,
     required this.onSelectVehicle,
     required this.onOpenGarage,
+    this.onVehicleChanged,
   });
 
   final String? vehicleId;
   final List<Vehicle>? vehicles;
   final ValueChanged<String> onSelectVehicle;
   final VoidCallback onOpenGarage;
+  final Future<void> Function()? onVehicleChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -47,6 +49,7 @@ class ServiceScreen extends StatelessWidget {
       vehicleId: vehicleId!,
       vehicles: list,
       onVehicleSelected: onSelectVehicle,
+      onVehicleChanged: onVehicleChanged,
     );
   }
 }

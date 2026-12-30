@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:share_plus/share_plus.dart';
@@ -8,8 +9,6 @@ import '../components.dart';
 import '../logic/emergency_contacts.dart';
 import '../logic/nearby.dart';
 import '../ui.dart';
-import 'nearby_screen.dart';
-import 'troubleshooting_screen.dart';
 
 class SosScreen extends StatefulWidget {
   const SosScreen({super.key, this.transmission});
@@ -200,17 +199,15 @@ class _SosScreenState extends State<SosScreen> {
   }
 
   void _openNearby(NearbyCategory category) {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => NearbyPlacesScreen(category: category)),
-    );
+    context.push('/nearby/${category.name}');
   }
 
   void _openGuide() {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) =>
-            TroubleshootingScreen(transmission: widget.transmission),
-      ),
+    final transmission = widget.transmission;
+    context.push(
+      transmission == null
+          ? '/troubleshooting'
+          : '/troubleshooting?transmission=${Uri.encodeQueryComponent(transmission)}',
     );
   }
 

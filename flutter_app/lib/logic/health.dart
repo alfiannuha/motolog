@@ -6,6 +6,7 @@ class HealthRuleInput {
     required this.intervalMonths,
     required this.lastServiceOdometer,
     required this.lastServiceDate,
+    this.syncStatus = 'synced',
   });
 
   final String ruleId;
@@ -14,14 +15,17 @@ class HealthRuleInput {
   final int? intervalMonths;
   final int? lastServiceOdometer;
   final String? lastServiceDate;
+  final String syncStatus;
 
-  factory HealthRuleInput.fromJson(Map<String, dynamic> json) => HealthRuleInput(
+  factory HealthRuleInput.fromJson(Map<String, dynamic> json) =>
+      HealthRuleInput(
         ruleId: json['ruleId'] as String,
         partName: json['partName'] as String,
         intervalKm: (json['intervalKm'] as num?)?.toInt(),
         intervalMonths: (json['intervalMonths'] as num?)?.toInt(),
         lastServiceOdometer: (json['lastServiceOdometer'] as num?)?.toInt(),
         lastServiceDate: json['lastServiceDate'] as String?,
+        syncStatus: json['syncStatus'] as String? ?? 'synced',
       );
 }
 
@@ -51,14 +55,14 @@ class PartStatus {
       intervalMonths: (json['intervalMonths'] as num?)?.toInt(),
       lastServiceOdometer: (json['lastServiceOdometer'] as num?)?.toInt(),
       lastServiceDate: json['lastServiceDate'] as String?,
+      syncStatus: json['syncStatus'] as String? ?? 'synced',
     );
     return PartStatus(
       rule: rule,
       status: json['status'] as String,
       remainingKm: (json['remainingKm'] as num?)?.toInt(),
       remainingDays: (json['remainingDays'] as num?)?.toInt(),
-      percentageRemaining:
-          ((json['percentageRemaining'] as num?) ?? 0).toInt(),
+      percentageRemaining: ((json['percentageRemaining'] as num?) ?? 0).toInt(),
     );
   }
 }
@@ -72,7 +76,11 @@ int? _parseDateOnly(String? value) {
   if (value == null || value.length < 10) return null;
   final parts = value.substring(0, 10).split('-').map(int.tryParse).toList();
   if (parts.length != 3 || parts.any((part) => part == null)) return null;
-  return DateTime.utc(parts[0]!, parts[1]! - 1, parts[2]!).millisecondsSinceEpoch;
+  return DateTime.utc(
+    parts[0]!,
+    parts[1]! - 1,
+    parts[2]!,
+  ).millisecondsSinceEpoch;
 }
 
 int _addMonths(int fromMs, int months) {
@@ -97,12 +105,13 @@ PartStatus calculatePartStatus(
   final current = now ?? DateTime.now();
   final remainingKm =
       rule.intervalKm != null && rule.lastServiceOdometer != null
-          ? rule.lastServiceOdometer! + rule.intervalKm! - currentOdometer
-          : null;
+      ? rule.lastServiceOdometer! + rule.intervalKm! - currentOdometer
+      : null;
   final lastMs = _parseDateOnly(rule.lastServiceDate);
   final remainingDays = rule.intervalMonths != null && lastMs != null
-      ? ((_addMonths(lastMs, rule.intervalMonths!) - _todayUtc(current)) / _dayMs)
-          .ceil()
+      ? ((_addMonths(lastMs, rule.intervalMonths!) - _todayUtc(current)) /
+                _dayMs)
+            .ceil()
       : null;
 
   final String status;

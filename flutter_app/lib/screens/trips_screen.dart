@@ -2,29 +2,41 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:go_router/go_router.dart';
 
 import '../api.dart';
+import '../app/app_providers.dart';
 import '../components.dart';
+import '../core/database/app_database.dart';
+import '../core/sync/sync_conflicts_provider.dart';
+import '../features/garage/domain/vehicle_repository.dart';
+import '../features/trips/domain/trip_repository.dart';
 import '../logic/format.dart';
 import '../logic/trip.dart';
 import '../main.dart';
 import '../models.dart';
 import '../ui.dart';
 
-class TripsScreen extends StatefulWidget {
+class TripsScreen extends ConsumerStatefulWidget {
   const TripsScreen({super.key});
 
   @override
-  State<TripsScreen> createState() => _TripsScreenState();
+  ConsumerState<TripsScreen> createState() => _TripsScreenState();
 }
 
-class _TripsScreenState extends State<TripsScreen> {
+class _TripsScreenState extends ConsumerState<TripsScreen> {
+  late final VehicleRepository _vehicleRepo;
+  late final TripRepository _tripRepo;
   List<Vehicle>? _vehicles;
   List<TripRecord>? _trips;
   bool _ready = true;
   String? _error;
   String? _vehicleId;
+  String? _sessionId;
+  Future<void> _persistChain = Future.value();
+  bool _restored = false;
 
   StreamSubscription<Position>? _positionSub;
   Timer? _ticker;
@@ -46,6 +58,8 @@ class _TripsScreenState extends State<TripsScreen> {
   @override
   void initState() {
     super.initState();
+    _vehicleRepo = ref.read(vehicleRepositoryProvider);
+    _tripRepo = ref.read(tripRepositoryProvider);
     _load();
   }
 
@@ -58,35 +72,84 @@ class _TripsScreenState extends State<TripsScreen> {
 
   Future<void> _load() async {
     setState(() => _error = null);
-    try {
-      final results = await Future.wait([
-        api.call('vehicles.list'),
-        api.call('trips.list'),
-      ]);
+    var hadCache = false;
+    void apply(List<Vehicle> vehicles, TripsResult result) {
       if (!mounted) return;
-      final vehicles = ((results[0] as List?) ?? const [])
-          .whereType<Map<String, dynamic>>()
-          .map(Vehicle.fromJson)
-          .toList();
-      final state = results[1] as Map<String, dynamic>;
-      final trips = ((state['trips'] as List?) ?? const [])
-          .whereType<Map<String, dynamic>>()
-          .map(TripRecord.fromJson)
-          .toList();
       setState(() {
         _vehicles = vehicles;
-        _trips = trips;
-        _ready = state['ready'] != false;
+        _trips = result.trips;
+        _ready = result.ready;
         _vehicleId ??= vehicles.isEmpty ? null : vehicles.first.id;
       });
+    }
+
+    try {
+      final cachedVehicles = await _vehicleRepo.cached();
+      final cachedTrips = await _tripRepo.cached();
+      if (cachedVehicles.isNotEmpty || cachedTrips.trips.isNotEmpty) {
+        hadCache = true;
+        apply(cachedVehicles, cachedTrips);
+      }
+      await _restoreRecording();
+    } catch (_) {
+      // Ignore cache read errors; refresh below will surface real failures.
+    }
+    try {
+      final vehicles = await _vehicleRepo.refresh();
+      final result = await _tripRepo.refresh();
+      apply(vehicles, result);
     } on ApiException catch (error) {
       if (!mounted) return;
       if (error.unauthorized) {
         pushLocked(context);
         return;
       }
-      setState(() => _error = error.message);
+      if (!hadCache) setState(() => _error = error.message);
     }
+  }
+
+  Future<void> _restoreRecording() async {
+    if (_restored) return;
+    _restored = true;
+    final session = await _tripRepo.unfinishedRecording();
+    if (session == null || !mounted) return;
+    final stats = calculateTripStats(
+      filterGpsTrack(session.points),
+      session.startedAtMs,
+      DateTime.now().millisecondsSinceEpoch,
+    );
+    setState(() {
+      _sessionId = session.id;
+      _vehicleId = session.vehicleId;
+      _startedAtMs = session.startedAtMs;
+      _points
+        ..clear()
+        ..addAll(session.points);
+      _recording = true;
+      _stats = stats;
+      _gaps = filterGpsTrack(session.points).gaps.length;
+    });
+    _listenGps();
+  }
+
+  void _listenGps() {
+    _positionSub?.cancel();
+    _positionSub =
+        Geolocator.getPositionStream(
+          locationSettings: _locationSettings(),
+        ).listen(
+          _onPosition,
+          onError: (_) {
+            if (mounted) {
+              setState(
+                () => _geoError =
+                    'GPS belum menangkap lokasi. Coba di area terbuka.',
+              );
+            }
+          },
+        );
+    _ticker?.cancel();
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _updateLive());
   }
 
   Vehicle? get _selectedVehicle {
@@ -129,7 +192,14 @@ class _TripsScreenState extends State<TripsScreen> {
     );
     final next = shouldKeepFix(_points.isEmpty ? null : _points.last, fix);
     if (next == null) return;
+    final sequence = _points.length;
     _points.add(next);
+    final sessionId = _sessionId;
+    if (sessionId != null) {
+      _persistChain = _persistChain
+          .then((_) => _tripRepo.addPoint(sessionId, sequence, next))
+          .catchError((_) {});
+    }
   }
 
   LocationSettings _locationSettings() {
@@ -181,8 +251,16 @@ class _TripsScreenState extends State<TripsScreen> {
         );
         return;
       }
+      final started = DateTime.now().millisecondsSinceEpoch;
+      final sessionId = await _tripRepo.startRecording(
+        vehicleId: _vehicleId!,
+        startedAtMs: started,
+      );
+      if (!mounted) return;
       _points.clear();
-      _startedAtMs = DateTime.now().millisecondsSinceEpoch;
+      _sessionId = sessionId;
+      _persistChain = Future.value();
+      _startedAtMs = started;
       _lastAccuracy = null;
       _gaps = 0;
       _stats = TripStats(
@@ -192,26 +270,7 @@ class _TripsScreenState extends State<TripsScreen> {
         maxSpeedKmh: 0,
       );
       setState(() => _recording = true);
-      _positionSub?.cancel();
-      _positionSub =
-          Geolocator.getPositionStream(
-            locationSettings: _locationSettings(),
-          ).listen(
-            _onPosition,
-            onError: (_) {
-              if (mounted) {
-                setState(
-                  () => _geoError =
-                      'GPS belum menangkap lokasi. Coba di area terbuka.',
-                );
-              }
-            },
-          );
-      _ticker?.cancel();
-      _ticker = Timer.periodic(
-        const Duration(seconds: 1),
-        (_) => _updateLive(),
-      );
+      _listenGps();
     } catch (_) {
       if (mounted) {
         setState(() => _geoError = 'Gagal memulai GPS. Coba mulai ulang.');
@@ -236,27 +295,20 @@ class _TripsScreenState extends State<TripsScreen> {
     });
     _updateLive();
     try {
-      final result = await api.call('trips.save', {
-        'vehicleId': vehicleId,
-        'startedAt': DateTime.fromMillisecondsSinceEpoch(
-          started,
-          isUtc: true,
-        ).toIso8601String(),
-        'endedAt': DateTime.fromMillisecondsSinceEpoch(
-          ended,
-          isUtc: true,
-        ).toIso8601String(),
-        'points': _points.map((point) => point.toJson()).toList(),
-      });
-      if (!mounted) return;
-      final map = result as Map<String, dynamic>?;
-      if (map != null && map['ok'] == false) {
-        setState(() {
-          _saving = false;
-          _saveError = map['error'] as String? ?? 'Gagal menyimpan perjalanan.';
-        });
+      await _persistChain;
+      final sessionId = _sessionId;
+      if (sessionId == null) {
+        if (mounted) setState(() => _saving = false);
         return;
       }
+      await _tripRepo.finishRecording(
+        sessionId: sessionId,
+        vehicleId: vehicleId,
+        startedAtMs: started,
+        endedAtMs: ended,
+        points: List.of(_points),
+      );
+      if (!mounted) return;
       _resetRecorder();
       showSnack(context, 'Perjalanan tersimpan');
       await _load();
@@ -264,6 +316,7 @@ class _TripsScreenState extends State<TripsScreen> {
       if (!mounted) return;
       setState(() {
         _saving = false;
+        _sessionId = null;
         _saveError = error.message;
       });
     }
@@ -281,13 +334,20 @@ class _TripsScreenState extends State<TripsScreen> {
     _positionSub = null;
     _ticker?.cancel();
     _ticker = null;
+    final sessionId = _sessionId;
+    if (sessionId != null) {
+      await _persistChain;
+      await _tripRepo.discardRecording(sessionId);
+    }
     _resetRecorder();
-    showSnack(context, 'Rekaman dibuang');
+    if (mounted) showSnack(context, 'Rekaman dibuang');
   }
 
   void _resetRecorder() {
     _points.clear();
     _startedAtMs = null;
+    _sessionId = null;
+    _persistChain = Future.value();
     if (!mounted) return;
     setState(() {
       _recording = false;
@@ -308,6 +368,8 @@ class _TripsScreenState extends State<TripsScreen> {
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
+    final queue = ref.watch(syncQueueProvider).value ?? const <SyncQueueRow>[];
+    final queueStatus = {for (final row in queue) row.entityId: row.status};
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -360,7 +422,7 @@ class _TripsScreenState extends State<TripsScreen> {
                     )
                   else
                     for (final trip in _trips!) ...[
-                      _TripCard(trip: trip),
+                      _TripCard(trip: trip, queueStatus: queueStatus[trip.id]),
                       const SizedBox(height: MotoSpacing.md),
                     ],
                 ],
@@ -662,13 +724,15 @@ class _MiniStat extends StatelessWidget {
 }
 
 class _TripCard extends StatelessWidget {
-  const _TripCard({required this.trip});
+  const _TripCard({required this.trip, this.queueStatus});
   final TripRecord trip;
+  final String? queueStatus;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     return MotoCard(
+      onTap: () => context.push('/rides/trip/${trip.id}'),
       child: Padding(
         padding: const EdgeInsets.all(MotoSpacing.lg),
         child: Column(
@@ -698,6 +762,10 @@ class _TripCard extends StatelessWidget {
                 ),
               ],
             ),
+            if (queueStatus != null || trip.syncStatus != 'synced') ...[
+              const SizedBox(height: 4),
+              SyncStatusBadge(conflict: queueStatus == 'conflict'),
+            ],
             const SizedBox(height: MotoSpacing.md),
             Wrap(
               spacing: MotoSpacing.xl,

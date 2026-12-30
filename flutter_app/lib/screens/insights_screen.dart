@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../api.dart';
 import '../components.dart';
+import '../features/overview/application/overview_provider.dart';
 import '../logic/format.dart';
 import '../logic/fuel.dart';
 import '../main.dart';
 import '../models.dart';
 import '../ui.dart';
 
-class InsightsScreen extends StatefulWidget {
+class InsightsScreen extends ConsumerStatefulWidget {
   const InsightsScreen({
     super.key,
     required this.vehicleId,
@@ -21,61 +22,29 @@ class InsightsScreen extends StatefulWidget {
   final VoidCallback onOpenGarage;
 
   @override
-  State<InsightsScreen> createState() => _InsightsScreenState();
+  ConsumerState<InsightsScreen> createState() => _InsightsScreenState();
 }
 
-class _InsightsScreenState extends State<InsightsScreen> {
-  ExpenseSummary? _summary;
-  List<FuelLog>? _fuel;
-  String? _error;
-  String? _loadedFor;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  @override
-  void didUpdateWidget(covariant InsightsScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.vehicleId != _loadedFor) _load();
-  }
-
+class _InsightsScreenState extends ConsumerState<InsightsScreen> {
   Future<void> _load() async {
     final id = widget.vehicleId;
     if (id == null) return;
-    _loadedFor = id;
-    if (mounted) setState(() => _error = null);
-    try {
-      final results = await Future.wait([
-        api.call('analytics.summary', {'vehicleId': id, 'months': 6}),
-        api.call('fuel.list', {'vehicleId': id}),
-      ]);
-      if (!mounted || _loadedFor != id) return;
-      final summaryJson = results[0] as Map<String, dynamic>?;
-      final fuel = ((results[1] as List?) ?? const [])
-          .whereType<Map<String, dynamic>>()
-          .map(FuelLog.fromJson)
-          .toList();
-      setState(() {
-        _summary = summaryJson == null ? null : ExpenseSummary.fromJson(summaryJson);
-        _fuel = fuel;
-      });
-    } on ApiException catch (error) {
-      if (!mounted) return;
-      if (error.unauthorized) {
-        pushLocked(context);
-        return;
-      }
-      setState(() => _error = error.message);
-    }
+    await ref.read(overviewProvider(id).notifier).load();
   }
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final list = widget.vehicles;
+    final id = widget.vehicleId;
+    final overview = id == null
+        ? const OverviewState()
+        : ref.watch(overviewProvider(id));
+    if (id != null) {
+      ref.listen(overviewProvider(id).select((s) => s.locked), (_, locked) {
+        if (locked) pushLocked(context);
+      });
+    }
     return Scaffold(
       appBar: AppBar(title: const Text('Insights')),
       body: RefreshIndicator(
@@ -83,47 +52,53 @@ class _InsightsScreenState extends State<InsightsScreen> {
         child: list == null
             ? const ListSkeleton(count: 3)
             : list.isEmpty || widget.vehicleId == null
-                ? ListView(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: MotoSpacing.screen),
-                    children: [
-                      const SizedBox(height: 48),
-                      EmptyState(
-                        icon: Icons.insights_rounded,
-                        title: 'Belum ada data',
-                        message:
-                            'Tambahkan kendaraan dan catat servis atau BBM untuk melihat ringkasan pengeluaran.',
-                        actionLabel: 'Buka Garasi',
-                        onAction: widget.onOpenGarage,
-                      ),
-                    ],
-                  )
-                : _buildBody(tokens),
+            ? ListView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: MotoSpacing.screen,
+                ),
+                children: [
+                  const SizedBox(height: 48),
+                  EmptyState(
+                    icon: Icons.insights_rounded,
+                    title: 'Belum ada data',
+                    message:
+                        'Tambahkan kendaraan dan catat servis atau BBM untuk melihat ringkasan pengeluaran.',
+                    actionLabel: 'Buka Garasi',
+                    onAction: widget.onOpenGarage,
+                  ),
+                ],
+              )
+            : _buildBody(tokens, overview),
       ),
     );
   }
 
-  Widget _buildBody(MotoLogTokens tokens) {
-    if (_error != null) {
+  Widget _buildBody(MotoLogTokens tokens, OverviewState overview) {
+    final error = overview.error;
+    if (error != null) {
       return ListView(
         padding: const EdgeInsets.all(MotoSpacing.screen),
-        children: [ErrorBox(message: _error!, onRetry: _load)],
+        children: [ErrorBox(message: error, onRetry: _load)],
       );
     }
-    final fuel = _fuel;
-    final summary = _summary;
+    final fuel = overview.overview?.fuel;
+    final summary = overview.overview?.summary;
     if (fuel == null || summary == null) {
       return const ListSkeleton(count: 3);
     }
-    final stats = buildFuelStats(fuel
-        .map((log) => FuelLogInput(
+    final stats = buildFuelStats(
+      fuel
+          .map(
+            (log) => FuelLogInput(
               odometer: log.odometer,
               liters: log.liters,
               totalCost: log.totalCost,
               isFullTank: log.isFullTank,
               logDate: log.logDate,
-            ))
-        .toList());
+            ),
+          )
+          .toList(),
+    );
     final total = summary.lifetimeTotal + stats.totalCost;
     if (total <= 0 && summary.logCount == 0 && fuel.isEmpty) {
       return ListView(
@@ -155,7 +130,9 @@ class _InsightsScreenState extends State<InsightsScreen> {
               children: [
                 Text(
                   'Total pengeluaran',
-                  style: MotoType.captionStyle.copyWith(color: tokens.textSecondary),
+                  style: MotoType.captionStyle.copyWith(
+                    color: tokens.textSecondary,
+                  ),
                 ),
                 const SizedBox(height: MotoSpacing.xs),
                 FittedBox(
@@ -234,7 +211,10 @@ class _InsightsScreenState extends State<InsightsScreen> {
                         label: 'Efisiensi BBM',
                         value: stats.averageKmPerLiter == null
                             ? '-'
-                            : Format.number(stats.averageKmPerLiter!, decimals: 1),
+                            : Format.number(
+                                stats.averageKmPerLiter!,
+                                decimals: 1,
+                              ),
                         unit: 'km/L',
                       ),
                     ),
@@ -363,7 +343,9 @@ class _BreakdownBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final total = partTotal + serviceTotal;
-    final partFlex = total <= 0 ? 1 : (partTotal / total * 1000).round().clamp(1, 999);
+    final partFlex = total <= 0
+        ? 1
+        : (partTotal / total * 1000).round().clamp(1, 999);
     final serviceFlex = total <= 0 ? 1 : 1000 - partFlex;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -377,7 +359,10 @@ class _BreakdownBar extends StatelessWidget {
           borderRadius: BorderRadius.circular(MotoDims.pillRadius),
           child: Row(
             children: [
-              Expanded(flex: partFlex, child: Container(height: 8, color: tokens.accent)),
+              Expanded(
+                flex: partFlex,
+                child: Container(height: 8, color: tokens.accent),
+              ),
               Expanded(
                 flex: serviceFlex,
                 child: Container(height: 8, color: tokens.textMuted),
@@ -391,14 +376,18 @@ class _BreakdownBar extends StatelessWidget {
             Expanded(
               child: Text(
                 'Part · ${Format.rupiah(partTotal)}',
-                style: MotoType.captionStyle.copyWith(color: tokens.textSecondary),
+                style: MotoType.captionStyle.copyWith(
+                  color: tokens.textSecondary,
+                ),
               ),
             ),
             Expanded(
               child: Text(
                 'Jasa · ${Format.rupiah(serviceTotal)}',
                 textAlign: TextAlign.right,
-                style: MotoType.captionStyle.copyWith(color: tokens.textSecondary),
+                style: MotoType.captionStyle.copyWith(
+                  color: tokens.textSecondary,
+                ),
               ),
             ),
           ],

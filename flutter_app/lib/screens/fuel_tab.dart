@@ -1,13 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api.dart';
+import '../app/app_providers.dart';
 import '../components.dart';
+import '../core/database/app_database.dart';
+import '../core/sync/sync_conflicts_provider.dart';
+import '../features/overview/application/overview_provider.dart';
 import '../logic/format.dart';
 import '../logic/fuel.dart';
+import '../main.dart';
 import '../models.dart';
 import '../ui.dart';
 
-class FuelTab extends StatefulWidget {
+class FuelTab extends ConsumerStatefulWidget {
   const FuelTab({
     super.key,
     required this.vehicleId,
@@ -20,33 +26,14 @@ class FuelTab extends StatefulWidget {
   final Future<void> Function() onChanged;
 
   @override
-  State<FuelTab> createState() => _FuelTabState();
+  ConsumerState<FuelTab> createState() => _FuelTabState();
 }
 
-class _FuelTabState extends State<FuelTab> {
-  List<FuelLog>? _logs;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
+class _FuelTabState extends ConsumerState<FuelTab> {
+  final _hidden = <String>{};
 
   Future<void> _load() async {
-    setState(() => _error = null);
-    try {
-      final data = await api.call('fuel.list', {'vehicleId': widget.vehicleId});
-      if (!mounted) return;
-      setState(() {
-        _logs = ((data as List?) ?? const [])
-            .whereType<Map<String, dynamic>>()
-            .map(FuelLog.fromJson)
-            .toList();
-      });
-    } on ApiException catch (error) {
-      if (mounted) setState(() => _error = error.message);
-    }
+    await ref.read(overviewProvider(widget.vehicleId).notifier).load();
   }
 
   Future<void> _openAdd() async {
@@ -58,7 +45,22 @@ class _FuelTabState extends State<FuelTab> {
         odometer: widget.odometer,
         onSaved: () {
           Navigator.pop(sheetContext);
-          _load();
+          widget.onChanged();
+        },
+      ),
+    );
+  }
+
+  Future<void> _openEdit(FuelLog log) async {
+    await showFormDialog(
+      context: context,
+      title: 'Ubah catatan BBM',
+      builder: (sheetContext) => FuelForm(
+        vehicleId: widget.vehicleId,
+        odometer: widget.odometer,
+        initial: log,
+        onSaved: () {
+          Navigator.pop(sheetContext);
           widget.onChanged();
         },
       ),
@@ -77,20 +79,19 @@ class _FuelTabState extends State<FuelTab> {
   Future<void> _delete(FuelLog log) async {
     final ok = await _confirmDelete(log);
     if (!ok || !mounted) return;
+    setState(() => _hidden.add(log.id));
     await _deleteSilently(log);
   }
 
   Future<void> _deleteSilently(FuelLog log) async {
     try {
-      await api.call('fuel.delete', {
-        'logId': log.id,
-        'vehicleId': widget.vehicleId,
-      });
-      await _load();
+      await ref.read(fuelRepositoryProvider).delete(log);
       await widget.onChanged();
+      if (mounted) setState(() => _hidden.remove(log.id));
       if (mounted) showSnack(context, 'Catatan BBM dihapus');
     } on ApiException catch (error) {
       if (mounted) {
+        setState(() => _hidden.remove(log.id));
         showSnack(context, error.message);
         await _load();
       }
@@ -100,13 +101,25 @@ class _FuelTabState extends State<FuelTab> {
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
-    if (_error != null) {
+    final overviewState = ref.watch(overviewProvider(widget.vehicleId));
+    ref.listen(overviewProvider(widget.vehicleId).select((s) => s.locked), (
+      _,
+      locked,
+    ) {
+      if (locked) pushLocked(context);
+    });
+    final queue = ref.watch(syncQueueProvider).value ?? const <SyncQueueRow>[];
+    final queueStatus = {for (final row in queue) row.entityId: row.status};
+    final logs = overviewState.overview?.fuel
+        .where((log) => !_hidden.contains(log.id))
+        .toList();
+    final error = logs == null ? overviewState.error : null;
+    if (error != null) {
       return ListView(
         padding: const EdgeInsets.all(MotoSpacing.screen),
-        children: [ErrorBox(message: _error!, onRetry: _load)],
+        children: [ErrorBox(message: error, onRetry: _load)],
       );
     }
-    final logs = _logs;
     if (logs == null) return const ListSkeleton(count: 3);
     final stats = buildFuelStats(
       logs
@@ -232,11 +245,13 @@ class _FuelTabState extends State<FuelTab> {
                 confirmDismiss: (_) => _confirmDelete(logs[i]),
                 onDismissed: (_) {
                   final log = logs[i];
-                  setState(() => _logs = [...logs]..remove(log));
+                  setState(() => _hidden.add(log.id));
                   _deleteSilently(log);
                 },
                 child: _FuelLogCard(
                   log: logs[i],
+                  queueStatus: queueStatus[logs[i].id],
+                  onEdit: () => _openEdit(logs[i]),
                   onDelete: () => _delete(logs[i]),
                 ),
               ),
@@ -249,9 +264,16 @@ class _FuelTabState extends State<FuelTab> {
 }
 
 class _FuelLogCard extends StatelessWidget {
-  const _FuelLogCard({required this.log, required this.onDelete});
+  const _FuelLogCard({
+    required this.log,
+    required this.queueStatus,
+    required this.onEdit,
+    required this.onDelete,
+  });
 
   final FuelLog log;
+  final String? queueStatus;
+  final VoidCallback onEdit;
   final VoidCallback onDelete;
 
   @override
@@ -307,6 +329,10 @@ class _FuelLogCard extends StatelessWidget {
                       fontSize: 12,
                     ),
                   ),
+                  if (queueStatus != null || log.syncStatus != 'synced') ...[
+                    const SizedBox(height: 4),
+                    SyncStatusBadge(conflict: queueStatus == 'conflict'),
+                  ],
                 ],
               ),
             ),
@@ -317,6 +343,18 @@ class _FuelLogCard extends StatelessWidget {
                 color: tokens.textPrimary,
                 fontSize: MotoType.title,
               ),
+            ),
+            IconButton(
+              tooltip: 'Ubah catatan BBM',
+              onPressed: onEdit,
+              icon: const Icon(Icons.edit_outlined, size: 20),
+              color: tokens.textMuted,
+              constraints: const BoxConstraints(
+                minWidth: MotoDims.minTouch,
+                minHeight: MotoDims.minTouch,
+              ),
+              padding: EdgeInsets.zero,
+              visualDensity: VisualDensity.compact,
             ),
             IconButton(
               tooltip: 'Hapus catatan BBM',
@@ -337,22 +375,24 @@ class _FuelLogCard extends StatelessWidget {
   }
 }
 
-class FuelForm extends StatefulWidget {
+class FuelForm extends ConsumerStatefulWidget {
   const FuelForm({
     super.key,
     required this.vehicleId,
     required this.odometer,
     required this.onSaved,
+    this.initial,
   });
   final String vehicleId;
   final int odometer;
   final VoidCallback onSaved;
+  final FuelLog? initial;
 
   @override
-  State<FuelForm> createState() => _FuelFormState();
+  ConsumerState<FuelForm> createState() => _FuelFormState();
 }
 
-class _FuelFormState extends State<FuelForm> {
+class _FuelFormState extends ConsumerState<FuelForm> {
   final _odometer = TextEditingController();
   final _price = TextEditingController();
   final _cost = TextEditingController();
@@ -366,7 +406,18 @@ class _FuelFormState extends State<FuelForm> {
   @override
   void initState() {
     super.initState();
-    _odometer.text = widget.odometer.toString();
+    final initial = widget.initial;
+    if (initial != null) {
+      _odometer.text = initial.odometer.toString();
+      _price.text = initial.pricePerLiter.toStringAsFixed(0);
+      _cost.text = initial.totalCost.toStringAsFixed(0);
+      _fuelType.text = initial.fuelType ?? '';
+      _notes.text = initial.notes ?? '';
+      _date = initial.logDate;
+      _fullTank = initial.isFullTank;
+    } else {
+      _odometer.text = widget.odometer.toString();
+    }
   }
 
   @override
@@ -386,16 +437,31 @@ class _FuelFormState extends State<FuelForm> {
       _error = null;
     });
     try {
-      await api.call('fuel.create', {
-        'vehicleId': widget.vehicleId,
-        'logDate': _date,
-        'odometer': _odometer.text.trim(),
-        'pricePerLiter': _price.text.trim(),
-        'totalCost': _cost.text.trim(),
-        'isFullTank': _fullTank,
-        'fuelType': _fuelType.text.trim(),
-        'notes': _notes.text.trim(),
-      });
+      final repository = ref.read(fuelRepositoryProvider);
+      final initial = widget.initial;
+      if (initial == null) {
+        await repository.create(
+          vehicleId: widget.vehicleId,
+          logDate: _date,
+          odometer: _odometer.text,
+          pricePerLiter: _price.text,
+          totalCost: _cost.text,
+          isFullTank: _fullTank,
+          fuelType: _fuelType.text,
+          notes: _notes.text,
+        );
+      } else {
+        await repository.update(
+          log: initial,
+          logDate: _date,
+          odometer: _odometer.text,
+          pricePerLiter: _price.text,
+          totalCost: _cost.text,
+          isFullTank: _fullTank,
+          fuelType: _fuelType.text,
+          notes: _notes.text,
+        );
+      }
       if (mounted) widget.onSaved();
     } on ApiException catch (error) {
       if (!mounted) return;

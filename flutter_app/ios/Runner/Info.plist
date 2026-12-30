@@ -31,6 +31,12 @@
 		<string>tel</string>
 		<string>maps</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>MotoLog memakai kamera untuk mengambil foto atau video perjalanan.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>MotoLog memakai mikrofon saat merekam video perjalanan.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>MotoLog memilih foto dan video perjalanan dari galeri untuk dilampirkan ke perjalanan dan video.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>MotoLog memakai lokasi untuk merekam rute perjalanan, memperkirakan odometer, dan mencari bengkel, tambal ban, SPBU, atau rest area terdekat.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>

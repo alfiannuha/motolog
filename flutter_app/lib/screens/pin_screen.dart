@@ -1,19 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api.dart';
+import '../app/app_providers.dart';
+import '../app/router.dart';
 import '../components.dart';
-import '../main.dart';
 import '../ui.dart';
 
-class PinScreen extends StatefulWidget {
+class PinScreen extends ConsumerStatefulWidget {
   const PinScreen({super.key});
 
   @override
-  State<PinScreen> createState() => _PinScreenState();
+  ConsumerState<PinScreen> createState() => _PinScreenState();
 }
 
-class _PinScreenState extends State<PinScreen> {
+class _PinScreenState extends ConsumerState<PinScreen> {
   String _pin = '';
   bool _busy = false;
   String? _error;
@@ -25,14 +27,12 @@ class _PinScreenState extends State<PinScreen> {
       _error = null;
     });
     try {
-      final data = await api.call('auth.login', {'pin': _pin});
+      final auth = ref.read(apiProvider);
+      final data = await auth.call('auth.login', {'pin': _pin});
       final token = (data as Map<String, dynamic>)['token'] as String;
-      await api.saveToken(token);
+      await auth.saveToken(token);
       if (!mounted) return;
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const RootShell()),
-        (_) => false,
-      );
+      appRouter.go('/home');
     } on ApiException catch (error) {
       if (!mounted) return;
       HapticFeedback.heavyImpact();
